@@ -45,7 +45,7 @@ nav a.on{background:var(--redsoft);color:var(--red);font-weight:700}
 <header class="top noprint"><div class="topin">
   <div class="brand"><h1>會考數學 刷題本</h1><p id="sub">國中教育會考 · 110–115 年歷屆試題</p></div>
   <div class="card-strip" id="strip" aria-label="最近 25 次作答"></div>
-  <nav id="nav"><a href="#practice">自由練習</a><a href="#exam">整份模擬考</a><a href="#wrong">錯題本</a><a href="#stats">我的紀錄</a><a href="#teacher" id="tlink" hidden>老師後台</a><a href="../index.html" class="xl">首頁</a></nav>
+  <nav id="nav"><a href="#practice">自由練習</a><a href="#exam">整份模擬考</a><a href="#wrong">錯題本</a><a href="#stats">我的紀錄</a><a href="../index.html" class="xl">首頁</a></nav>
 </div></header>
 
 <style>
@@ -175,11 +175,6 @@ table.vg th{color:var(--sub);font-weight:500}
 table.vg td.hi{background:light-dark(#fff3d6,#3a2f12)}table.vg td.ok{background:var(--ok);color:#fff;font-weight:700}
 .vgcap{text-align:center;font-size:13px;color:var(--sub);margin-top:6px}
 .nat{display:grid;gap:4px;max-width:520px}.nr{display:grid;grid-template-columns:2.6em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:15px}.nr .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.nr .tr i{display:block;height:100%;background:var(--sub)}.nr.ok .tr i{background:var(--ok)}.nr.ok b{color:var(--ok)}.nr.wr .tr i{background:var(--red)}.nr.wr b{color:var(--red)}.nr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.board{border-color:var(--red);border-width:1.5px}.acctbox{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.acctbox .muted{flex-basis:100%;font-size:14px}.bh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}.bh h2{margin:0;font-size:22px}
-.top5{list-style:none;margin:0;padding:0;display:grid;gap:6px}.top5 li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:light-dark(#faf7f2,#1f2328)}.top5 li.me{outline:2px solid var(--red)}.top5 .rk{font-size:20px;text-align:center;font-weight:900;color:var(--sub)}.top5 .nk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top5 .sc{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--red)}
-@media(max-width:600px){.top5 li{grid-template-columns:2em minmax(0,1fr) auto}.top5 li .muted{grid-column:2/-1;font-size:13px}}
-.mine{margin-top:10px;font-size:15px}
-.tt tbody tr{cursor:pointer}.tt tbody tr:hover td{background:var(--redsoft)}.tt tr.sel td{background:var(--redsoft)}
 .tin{width:100%;font-size:16px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .picklist{display:grid;gap:6px;max-height:420px;overflow:auto;margin-top:10px}
 .pk{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:none;text-align:start;width:100%;min-height:44px}
@@ -187,7 +182,6 @@ table.vg td.hi{background:light-dark(#fff3d6,#3a2f12)}table.vg td.ok{background:
 .pk .st{flex:none;font-size:12px;color:var(--sub)}
 </style>
 
-<script src="../config.js" onerror="void 0"></script>
 <script src="data/config.js?v=2"></script>
 <script src="draw.js?v=2"></script>
 <script src="data/math.js?v=2"></script>
@@ -216,11 +210,10 @@ const tx = mk;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const isOk = (q, k) => k === q.a;
 const ansTxt = q => '(' + q.a + ')';
-const KEY = 'capm:v1', SUBJ_CODE = 'J', EXAM_MIN = CONFIG.examMinutes;
-const BOARD = true;  /* 本週刷題王 */
+const KEY = 'capm:v1', EXAM_MIN = CONFIG.examMinutes;
 let D;
 function load() { try { D = JSON.parse(localStorage.getItem(KEY)) } catch (e) { D = null } D = Object.assign({ log: [], wrong: {}, mastered: {}, exams: [], cfg: { units: [], years: [], diffs: [], count: 10, order: 'easy' } }, D || {}); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) {} strip(); schedulePush(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) {} strip(); }
 load(); D.cfg.diffs = D.cfg.diffs || []; delete D.cfg.old; D.cfg.units = D.cfg.units.filter(u => u < UNITS.length); D.cfg.order = D.cfg.order || 'easy';
 function rec(q, ok, mode) {
   const t = Date.now(); D.log.push({ id: q.id, ok: ok ? 1 : 0, t, m: mode }); if (D.log.length > 5000) D.log.splice(0, D.log.length - 5000);
@@ -306,7 +299,7 @@ function vPractice() {
   const c = D.cfg, P = pool();
   const cnt = u => QS.filter(q => q.u === u).length, dcnt = d => QS.filter(q => q.d === d).length;
   const ord = { '難': 0, '中': 1, '易': 2 };
-  draw(`${boardHtml()}<h2 style="font-size:28px">自由練習</h2><p class="lead">依難度、單元、年度篩選。程度好的可以直接挑「難」題；基礎還不穩，就先把「易」題反覆練熟。答錯的題目會自動收進錯題本。</p>
+  draw(`<h2 style="font-size:28px">自由練習</h2><p class="lead">依難度、單元、年度篩選。程度好的可以直接挑「難」題；基礎還不穩，就先把「易」題反覆練熟。答錯的題目會自動收進錯題本。</p>
   <div class="box"><h2>難度 <span class="muted">（依全國答對率：${CONFIG.easyFrom * 100}% 以上易、${CONFIG.midFrom * 100}%～${CONFIG.easyFrom * 100 - 1}% 中、不到 ${CONFIG.midFrom * 100}% 難；不選＝全部）</span></h2><div class="chips">${['易', '中', '難'].map(d => `<button class="chip ${c.diffs.includes(d) ? 'on' : ''}" data-d="${d}">${dgTag(d)} <small>${dcnt(d)} 題</small></button>`).join('')}</div></div>
   <div class="box"><h2>單元 <span class="muted">（不選＝全部）</span></h2><div class="chips">${UNITS.map((u, i) => cnt(i) ? `<button class="chip ${c.units.includes(i) ? 'on' : ''}" data-u="${i}">${esc(u)}<small>${cnt(i)}</small></button>` : '').join('')}</div></div>
   <div class="box"><h2>年度 <span class="muted">（不選＝全部）</span></h2><div class="chips">${YEARS.map(y => `<button class="chip ${c.years.includes(y) ? 'on' : ''}" data-y="${y}">${y}</button>`).join('')}</div>
@@ -315,7 +308,6 @@ function vPractice() {
   <div class="box"><div class="row" style="justify-content:space-between"><div><div class="muted">符合條件</div><div class="big">${P.length}<span style="font-size:18px;color:var(--sub)"> 題</span></div></div><button class="btn" id="go" ${P.length ? '' : 'disabled'}>開始練習</button></div>
   <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">挑題：這 ${P.length} 題依全國答對率由低（難）到高（易）排列，點一題直接練</summary>
   <div class="picklist">${P.slice().sort((a, b) => a.st.P - b.st.P).map(q => `<button class="pk" data-id="${q.id}">${dgTag(q.d)}<span class="qn">${q.y}-${q.n}</span><span class="t">${esc(UNITS[q.u])} · ${esc(q.t)}</span><span class="st">答對率 ${pct(q.st.P)}</span><span class="st">${qStat(q.id)}</span></button>`).join('')}</div></details></div>`);
-  fillBoardNames();
   const tog = (a, v) => { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); save(); vPractice(); };
   $app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => tog(c.diffs, b.dataset.d));
   $app.querySelectorAll('[data-u]').forEach(b => b.onclick = () => tog(c.units, +b.dataset.u));
@@ -434,7 +426,7 @@ function vWrong() {
   upd();
 }
 function vPrint(qs) {
-  const opt = { ...POPT, user: CL.nick };
+  const opt = { ...POPT };
   draw(`<div class="noprint"><div class="row"><button class="btn ghost" id="bk">← 回錯題本</button><button class="btn" id="dl">下載 A4 PDF</button><button class="btn ghost" id="pr">列印</button></div><p class="muted" id="ps" role="status">共 ${qs.length} 題。題目在前${opt.solution ? '，答案與詳解在最後' : ''}。</p></div>
   <div class="pv paper">${notebookBlocks(qs, opt).map(b => `<section class="blk0 ${b.page ? 'newpage' : ''}">${b.html}</section>`).join('')}</div>`);
   window.scrollTo(0, 0); const $ = s => $app.querySelector(s), st = $('#ps');
@@ -450,7 +442,7 @@ function vStats() {
   const per = UNITS.map((u, i) => { const ls = D.log.filter(l => BY[l.id] && BY[l.id].u === i); return { u, n: ls.length, ok: ls.filter(l => l.ok).length, tot: QS.filter(q => q.u === i).length, seen: new Set(ls.map(l => l.id)).size }; }).filter(x => x.tot);
   const total = D.log.length, ok = D.log.filter(l => l.ok).length, seen = Object.keys(last).length;
   const ex = D.exams.slice().reverse().slice(0, 12);
-  draw(`<h2 style="font-size:28px">我的紀錄</h2><p class="lead">${CL.mode === 'gas' ? '登入後紀錄會同步到雲端，換裝置登入就能接續；也可以用下方「匯出／匯入」備份。' : '紀錄存在這台裝置的瀏覽器裡。換裝置時，用下方「匯出／匯入」搬過去。'}</p>
+  draw(`<h2 style="font-size:28px">我的紀錄</h2><p class="lead">紀錄存在這台裝置的瀏覽器裡。換裝置時，用下方「匯出／匯入」搬過去。</p>
   <div class="box row" style="gap:28px"><div><div class="muted">作答次數</div><div class="big">${total}</div></div><div><div class="muted">整體正確率</div><div class="big">${total ? Math.round(ok / total * 100) : 0}%</div></div><div><div class="muted">做過的題目</div><div class="big">${seen}<span style="font-size:18px;color:var(--sub)"> / ${QS.length}</span></div></div></div>
   <div class="box"><h2>各難度正確率</h2>${['易', '中', '難'].map(d => { const ls = D.log.filter(l => BY[l.id] && BY[l.id].d === d), ok2 = ls.filter(l => l.ok).length; return `<div class="bar"><span>${dgTag(d)} <span class="muted">${new Set(ls.map(l => l.id)).size}/${QS.filter(q => q.d === d).length}</span></span><span class="tr"><i style="width:${ls.length ? Math.round(ok2 / ls.length * 100) : 0}%"></i></span><span>${ls.length ? Math.round(ok2 / ls.length * 100) + '%' : '—'}</span></div>`; }).join('')}</div>
   <div class="box"><h2>各單元正確率</h2>${per.map(p => `<div class="bar"><span>${esc(p.u)} <span class="muted">${p.seen}/${p.tot}</span></span><span class="tr"><i style="width:${p.n ? Math.round(p.ok / p.n * 100) : 0}%"></i></span><span>${p.n ? Math.round(p.ok / p.n * 100) + '%' : '—'}</span></div>`).join('')}</div>
@@ -464,212 +456,6 @@ function vStats() {
 }
 
 
-/* ---------- 雲端：本週刷題王 與 老師後台 ---------- */
-const CL = { init: false, db: null, u: null, me: null, admin: false, can: true, nick: '', board: [], ready: false, err: '', pushT: null, busy: false, again: false, stu: null };
-const weekStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
-const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const wkKey = () => ymd(weekStart());
-const wkStat = log => { const ws = weekStart(), L = (log || []).filter(l => l.t >= ws); return { n: L.length, ok: L.filter(l => l.ok).length }; };
-const MIN_N = 10;
-function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-function mergeIn(x) {
-  const k = l => l.id + '@' + Math.round(l.t / 1000), seen = new Set(D.log.map(k));
-  for (const l of x.log || []) if (!seen.has(k(l))) { seen.add(k(l)); D.log.push(l); }
-  D.log.sort((a, b) => a.t - b.t); if (D.log.length > 5000) D.log.splice(0, D.log.length - 5000);
-  for (const [id, w] of Object.entries(x.wrong || {})) if (!D.mastered[id] || D.mastered[id].t < w.t) { if (!D.wrong[id] || D.wrong[id].t < w.t) D.wrong[id] = w; }
-  for (const [id, m] of Object.entries(x.mastered || {})) if (!D.wrong[id] || D.wrong[id].t < m.t) { D.mastered[id] = m; delete D.wrong[id]; }
-  const et = new Set(D.exams.map(e => e.t)); for (const e of x.exams || []) if (!et.has(e.t)) D.exams.push(e);
-  D.exams.sort((a, b) => a.t - b.t);
-  try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) {}
-}
-function schedulePush() { if (!(CL.db || CL.mode === 'gas') || !CL.me || !CL.nick || !CL.can) return; clearTimeout(CL.pushT); CL.pushT = setTimeout(push, 3000); }
-async function push() {
-  if (CL.mode === 'gas') {
-    if (!CL.me || !CL.pin) return; if (CL.busy) { CL.again = true; return; } CL.busy = true;
-    try { const r = await gas({ a: 'save', name: CL.me, pin: CL.pin, data: gasBody() }); CL.err = r.ok ? '' : 'net'; if (r.ok) gasBoard(); } catch (e) { CL.err = 'net'; }
-    CL.busy = false; if (CL.again) { CL.again = false; push(); } return;
-  }
-  if (!CL.db || !CL.me || !CL.nick || !CL.can) return;
-  if (CL.busy) { CL.again = true; return; }
-  CL.busy = true;
-  const tot = { n: D.log.length, ok: D.log.filter(l => l.ok).length }, w = wkStat(D.log), t = Date.now();
-  try {
-    await CL.db.doc('stu/' + CL.me).set({ nick: CL.nick, t, tot, wk: wkKey(), w, log: D.log.slice(-1500), wrong: D.wrong, mastered: D.mastered, exams: D.exams.slice(-60) });
-    await CL.db.doc('board/' + CL.me).set({ nick: CL.nick, wk: wkKey(), n: w.n, ok: w.ok, t });
-    CL.err = '';
-  } catch (e) { CL.err = e && e.code === 'invalid_argument' ? 'ro' : 'net'; if (CL.err === 'ro') CL.can = false; }
-  CL.busy = false; if (CL.again) { CL.again = false; push(); }
-}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && CL.pushT) { clearTimeout(CL.pushT); CL.pushT = null; push(); } });
-function ranking() {
-  const wk = wkKey(), rows = CL.board.filter(b => b.wk === wk && b.n >= MIN_N), maxN = Math.max(1, ...rows.map(r => r.n));
-  return rows.map(r => ({ ...r, acc: r.ok / r.n, score: 50 * r.n / maxN + 50 * r.ok / r.n })).sort((a, b) => b.score - a.score || b.n - a.n);
-}
-/* 數學以外的科目不設排行榜，改顯示帳號狀態（登入／登出入口） */
-function acctHtml() {
-  if (CL.mode !== 'gas') return '';
-  return `<div class="box acctbox">${CL.nick ? `<span>已登入：<b class="mynk"></b>。作答紀錄自動同步到雲端，換手機或電腦用同一組暱稱與密碼登入就能接續。</span><a href="#" id="lgout">登出</a>` : `<span>尚未登入。登入後作答紀錄會同步到雲端（各科共用同一組帳號），換裝置也能接續，老師也看得到你的練習情形。</span><button class="btn ghost" id="setnk">登入</button>`}<span class="muted">本科為額外練習，不列入「本週刷題王」排行榜。</span></div>`;
-}
-function boardHtml() {
-  if (!BOARD) return acctHtml();
-  const ws = weekStart(), we = ws + 6 * 864e5, md = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
-  if (!CL.ready) return `<div class="box board"><div class="bh"><h2>本週刷題王</h2><span class="muted">${md(ws)}–${md(we)}</span></div><p class="muted" style="margin:0">${CL.err === 'off' ? `你這台裝置本週已練 ${wkStat(D.log).n} 題、答對 ${wkStat(D.log).ok} 題。全班排行榜要等老師設定雲端後才會顯示。` : CL.err === 'net' ? '暫時連不上排行榜，請稍後重新整理。' : '排行榜載入中…'}</p></div>`;
-  const R = ranking(), mine = R.findIndex(r => r.id === CL.me), my = wkStat(D.log), medal = ['🥇', '🥈', '🥉', '4', '5'];
-  return `<div class="box board"><div class="bh"><h2>本週刷題王</h2><span class="muted">${md(ws)}–${md(we)} · 評分＝刷題數 50%＋答對率 50% · 本週至少 ${MIN_N} 題才列入</span></div>
-  ${R.length ? `<ol class="top5">${R.slice(0, 5).map((r, i) => `<li class="${r.id === CL.me ? 'me' : ''}"><span class="rk">${medal[i]}</span><b class="nk"></b><span class="sc">${r.score.toFixed(1)} 分</span><span class="muted">${r.n} 題・答對 ${Math.round(r.acc * 100)}%</span></li>`).join('')}</ol>` : `<p class="muted" style="margin:6px 0">本週還沒有人做滿 ${MIN_N} 題，第一名等你來拿！</p>`}
-  <div class="mine">${CL.nick ? `我（<span class="mynk"></span>）本週 ${my.n} 題、答對率 ${my.n ? Math.round(my.ok / my.n * 100) : 0}%${mine >= 0 ? `，目前第 ${mine + 1} 名` : my.n < MIN_N ? `，再做 ${MIN_N - my.n} 題就能上榜` : ''}${CL.mode === 'gas' ? ` <a href="#" id="lgout">登出</a>` : CL.can ? '' : '（你目前只有檢視權限，成績無法上傳，請老師把你設為參與者）'}` : `<button class="btn ghost" id="setnk">${CL.mode === 'gas' ? '登入，加入排行榜' : '設定暱稱，加入排行榜'}</button>`}</div></div>`;
-}
-function fillBoardNames() {
-  const R = ranking(); $app.querySelectorAll('.top5 .nk').forEach((el, i) => el.textContent = R[i] ? R[i].nick : '');
-  const m = $app.querySelector('.mynk'); if (m) m.textContent = CL.nick;
-  const lo = $app.querySelector('#lgout'); if (lo) lo.onclick = e => { e.preventDefault(); dialog('登出後，這台裝置的作答紀錄仍會保留，下次登入會自動合併。確定登出？', '登出', gasLogout); };
-  const b = $app.querySelector('#setnk'); if (b) b.onclick = CL.mode === 'gas' ? askLogin : askNick;
-}
-function askNick() {
-  if (!CL.db) return;
-  const d = document.createElement('div'); d.className = 'dlg';
-  d.innerHTML = `<div role="dialog" aria-modal="true"><h2 style="font-size:20px;margin:0 0 8px">設定你的暱稱</h2><p class="muted" style="margin:0 0 10px">建議用「座號＋名字」，老師才認得是你。${BOARD ? '暱稱、本週題數與答對率會顯示在排行榜；' : ''}老師可以看到你的完整作答紀錄。</p><input id="nkin" maxlength="16" style="width:100%;font-size:16px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)" placeholder="例如 05 王小明"><div class="row" style="margin-top:14px"><button class="btn" data-ok>儲存</button><button class="btn ghost" data-no>稍後</button></div></div>`;
-  document.body.appendChild(d); const inp = d.querySelector('#nkin'); inp.value = CL.nick; inp.focus();
-  const ok = () => { const v = inp.value.normalize('NFKC').trim().slice(0, 16); if (!v) { inp.focus(); return; } CL.nick = v; lsSet('capm:nick', v); d.remove(); push(); route(); };
-  d.querySelector('[data-ok]').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) ok(); };
-  d.querySelector('[data-no]').onclick = () => d.remove();
-}
-
-/* Google 試算表模式（GitHub Pages 版，設定 window.CLOUD_URL 時啟用） */
-const GAS_URL = String(window.CLOUD_URL || '').trim();
-CL.mode = GAS_URL ? 'gas' : 'off';
-async function gasRaw(body) {
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000);
-  try { const r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ s: SUBJ_CODE }, body)), signal: ac.signal }); return await r.json(); }
-  finally { clearTimeout(to); }
-}
-/* 先確認雲端程式支援會考數學（回應的 subs 含 J）再寫入，避免紀錄寫進別科 */
-async function gas(body) {
-  if (gas.v2) return gasRaw(body);
-  const fit = t => t && t.v === 2 && String(t.subs || '').includes(SUBJ_CODE);
-  if (body.a === 'board') { const t = await gasRaw(body); if (!fit(t)) throw new Error('old'); gas.v2 = true; return t; }  /* 排行榜只讀，順便用它確認版本，省一次往返 */
-  const t = await gasRaw({ a: 'board', wk: '' }); if (!fit(t)) throw new Error('old'); gas.v2 = true;
-  return gasRaw(body);
-}
-const encLog = log => log.slice(-1800).map(l => `${l.id}|${l.ok ? 1 : 0}|${Math.round(l.t / 1000).toString(36)}|${(l.m || 'p')[0]}`).join(',');
-const decLog = str => String(str || '').split(',').filter(Boolean).map(x => { const [id, ok, t, m] = x.split('|'); return { id, ok: +ok, t: parseInt(t, 36) * 1000, m: { p: 'practice', w: 'wrong', e: 'exam' }[m] || 'practice' }; });
-function gasBody() { const w = wkStat(D.log); return { log: encLog(D.log), wrong: D.wrong, mastered: D.mastered, exams: D.exams.slice(-60), totN: D.log.length, totOK: D.log.filter(l => l.ok).length, wk: wkKey(), wN: w.n, wOK: w.ok }; }
-/* 會考各科共用同一組帳號（同一網域的 localStorage） */
-function gasAcct() { try { return JSON.parse(localStorage.getItem('cap:acct') || 'null'); } catch (e) { return null; } }
-async function gasBoard() { if (!BOARD) return; try { const r = await gas({ a: 'board', wk: wkKey() }); if (r.ok) { CL.board = r.rows.map(x => ({ id: x.nick, nick: x.nick, wk: wkKey(), n: x.n, ok: x.ok })); CL.err = ''; lsSet(KEY + ':board', JSON.stringify({ wk: wkKey(), rows: CL.board })); } } catch (e) { CL.err = 'net'; } CL.ready = true; refresh(); }
-async function gasLogin(name, pin) {
-  const r = await gas({ a: 'login', name, pin, data: D.log.length ? gasBody() : null });
-  if (!r.ok) return r;
-  if (r.data) mergeIn({ log: decLog(r.data.log), wrong: r.data.wrong, mastered: r.data.mastered, exams: r.data.exams });
-  CL.me = CL.nick = name; CL.pin = pin; CL.can = true; lsSet('cap:acct', JSON.stringify({ name, pin }));
-  strip(); push(); return r;
-}
-function askLogin() {
-  const d = document.createElement('div'); d.className = 'dlg';
-  d.innerHTML = `<div role="dialog" aria-modal="true"><h2 style="font-size:20px;margin:0 0 8px">${BOARD ? '登入，加入排行榜' : '登入，同步作答紀錄'}</h2><p class="muted" style="margin:0 0 10px">第一次使用會自動建立帳號。暱稱建議用「座號＋名字」，老師才認得是你；之後換手機或電腦，用同樣的暱稱和密碼登入就能接續紀錄。${BOARD ? '暱稱、本週題數與答對率會顯示在排行榜，' : '本科為額外練習，不列入「本週刷題王」排行榜；'}老師可以看到你的完整作答紀錄。</p>
-  <label class="muted">暱稱</label><input id="lgn" maxlength="20" autocomplete="off" class="tin" placeholder="例如 05 王小明">
-  <label class="muted" style="display:block;margin-top:10px">4 位數密碼</label><input id="lgp" maxlength="4" inputmode="numeric" autocomplete="off" class="tin" placeholder="例如 1234">
-  <p id="lge" style="color:var(--red);min-height:1.4em;margin:8px 0 0"></p>
-  <div class="row" style="margin-top:6px"><button class="btn" data-ok>登入</button><button class="btn ghost" data-no>先不要</button></div></div>`;
-  document.body.appendChild(d); const n = d.querySelector('#lgn'), p = d.querySelector('#lgp'), e = d.querySelector('#lge'), b = d.querySelector('[data-ok]'); n.focus();
-  p.addEventListener('input', () => { p.value = p.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4); });
-  const go = async () => {
-    const name = n.value.normalize('NFKC').trim().toLowerCase().slice(0, 20), pin = p.value;
-    if (!name) { e.textContent = '請輸入暱稱'; return; } if (!/^\d{4}$/.test(pin)) { e.textContent = '密碼要是 4 位數字'; return; }
-    b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
-    try { const r = await gasLogin(name, pin); if (!r.ok) { e.textContent = r.err === 'pin' ? '密碼不對（這個暱稱已有人使用的話，請換一個）' : r.err === 'locked' ? `密碼錯太多次，請 ${r.wait || 10} 分鐘後再試` : r.err === 'busy' ? '伺服器忙碌中，請再按一次' : '登入失敗，請稍後再試'; b.disabled = false; b.textContent = '登入'; return; } d.remove(); gasBoard(); route(); }
-    catch (x) { e.textContent = x && x.message === 'old' ? '雲端程式尚未更新：請老師到 Apps Script 貼上新版 Code.gs 並重新部署' : '連不上雲端，請檢查網路'; b.disabled = false; b.textContent = '登入'; }
-  };
-  b.onclick = go; [n, p].forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) go(); });
-  d.querySelector('[data-no]').onclick = () => d.remove();
-}
-function gasLogout() { lsSet('cap:acct', ''); CL.me = CL.nick = ''; CL.pin = ''; route(); }
-function askAdmin() {
-  const d = document.createElement('div'); d.className = 'dlg';
-  d.innerHTML = `<div role="dialog" aria-modal="true"><h2 style="font-size:20px;margin:0 0 8px">老師登入</h2><p class="muted" style="margin:0 0 10px">輸入在 Apps Script「指令碼屬性」設定的 ADMIN_KEY。</p><input id="adk" type="password" class="tin" autocomplete="off"><p id="ade" style="color:var(--red);min-height:1.4em;margin:8px 0 0"></p><div class="row"><button class="btn" data-ok>進入後台</button><button class="btn ghost" data-no>取消</button></div></div>`;
-  document.body.appendChild(d); const k = d.querySelector('#adk'), e = d.querySelector('#ade'); k.focus();
-  const go = async () => { e.textContent = '確認中…'; try { const r = await gas({ a: 'admin', key: k.value }); if (!r.ok) { e.textContent = '密碼不對'; return; } try { sessionStorage.setItem('capm:admin', k.value); } catch (x) {} CL.admin = true; CL.adminRows = r.rows; document.getElementById('tlink').hidden = false; d.remove(); location.hash = 'teacher'; route(); } catch (x) { e.textContent = '連不上雲端'; } };
-  d.querySelector('[data-ok]').onclick = go; k.onkeydown = ev => { if (ev.key === 'Enter') go(); };
-  d.querySelector('[data-no]').onclick = () => d.remove();
-}
-if (CL.mode === 'gas') (async () => {
-  let ak = ''; try { ak = sessionStorage.getItem('capm:admin') || ''; } catch (e) {}
-  if (ak) { CL.admin = true; document.getElementById('tlink').hidden = false; }
-  const setTl = () => { const tl = document.getElementById('tlogin'); if (tl) { tl.hidden = false; tl.onclick = e => { e.preventDefault(); askAdmin(); }; } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setTl); else setTl();
-  CL.init = true; if (location.hash === '#teacher') route();
-  /* 先顯示上次存下的本週排行榜，雲端（Apps Script 首次回應常要 2～3 秒）回來後再更新；登入與讀排行榜同時進行 */
-  try { const c = JSON.parse(lsGet(KEY + ':board') || 'null'); if (c && c.wk === wkKey() && Array.isArray(c.rows)) { CL.board = c.rows; CL.ready = true; } } catch (e) {}
-  CL.db = null; const bp = gasBoard();
-  const acct = gasAcct();
-  if (acct && acct.name) { CL.nick = acct.name; refresh(); /* 只先顯示暱稱；登入合併完雲端紀錄前不上傳 */ try { const r = await gasLogin(acct.name, acct.pin); if (!r.ok) { lsSet('cap:acct', ''); CL.nick = ''; refresh(); } } catch (e) { CL.me = CL.nick = acct.name; CL.pin = acct.pin; CL.err = 'net'; } }
-  await bp;
-  if (!CL.nick && !lsGet('capm:skiplogin')) { lsSet('capm:skiplogin', '1'); askLogin(); }
-  setInterval(() => { if (document.visibilityState === 'visible' && (location.hash || '#practice') === '#practice' && !S) gasBoard(); }, 60000);
-})();
-else { CL.err = 'off'; CL.init = true; }
-function refresh() {
-  if (!BOARD) return;
-  const h = (location.hash || '#practice').slice(1); if (!((h === 'practice' || h === '') && !S)) return;
-  const b = $app.querySelector('.board, .acctbox'); if (b && $app.querySelector('#go')) { const t = document.createElement('div'); t.innerHTML = boardHtml(); b.replaceWith(t.firstElementChild); fillBoardNames(); } else route();
-}
-
-/* ---------- 老師後台 ---------- */
-let TV = { sel: null, sort: 'wk' };
-async function vTeacher() {
-  draw(`<h2 style="font-size:28px">老師後台</h2><p class="lead">讀取全班作答紀錄中…</p>`);
-  let docs = [], names = {};
-  if (CL.mode === 'gas') {
-    let ak = ''; try { ak = sessionStorage.getItem('capm:admin') || ''; } catch (e) {}
-    try { const r = await gas({ a: 'admin', key: ak }); if (!r.ok) throw 0; docs = r.rows.map(x => ({ id: x.name, nick: x.name, log: decLog(x.log), wrong: x.wrong, exams: x.exams, t: Date.parse(x.updated) || 0 })); }
-    catch (e) { draw(`<h2 style="font-size:28px">老師後台</h2><p class="lead">讀不到學生資料（老師密碼可能已變更或網路中斷）。</p><button class="btn" id="relog">重新登入</button>`); $app.querySelector('#relog').onclick = askAdmin; return; }
-  } else {
-    try { const snap = await CL.db.collection('stu').get(); docs = snap.docs.map(d => ({ id: d.id, ...d.data() })); }
-    catch (e) { draw(`<h2 style="font-size:28px">老師後台</h2><p class="lead">讀不到學生資料，請稍後再試。</p>`); return; }
-    try { names = await CL.u.profiles(docs.map(d => d.id)); } catch (e) {}
-  }
-  CL.stu = docs.map(d => { const L = d.log || []; const w = wkStat(L); return { ...d, acct: (names[d.id] && names[d.id].name) || '', L, n: L.length, ok: L.filter(l => l.ok).length, wn: w.n, wok: w.ok, last: L.length ? L[L.length - 1].t : d.t || 0, best: (d.exams || []).reduce((m, e) => Math.max(m, e.score), -1), nex: (d.exams || []).length, nw: Object.keys(d.wrong || {}).filter(id => BY[id]).length }; });
-  drawTeacher();
-}
-function drawTeacher() {
-  const st = CL.stu || [], ws = weekStart();
-  const sorters = { wk: (a, b) => b.wn - a.wn, tot: (a, b) => b.n - a.n, acc: (a, b) => (b.n ? b.ok / b.n : -1) - (a.n ? a.ok / a.n : -1), last: (a, b) => b.last - a.last, nick: (a, b) => String(a.nick).localeCompare(String(b.nick), 'zh-Hant') };
-  const rows = st.slice().sort(sorters[TV.sort]);
-  const all = st.flatMap(s => s.L), wAll = all.filter(l => l.t >= ws);
-  const qAgg = {}; all.forEach(l => { if (!BY[l.id]) return; const a = qAgg[l.id] || (qAgg[l.id] = { n: 0, ok: 0, who: new Set() }); a.n++; if (l.ok) a.ok++; a.who.add(l.id); });
-  const hardQ = Object.entries(qAgg).filter(([, a]) => a.n >= 3).map(([id, a]) => ({ id, n: a.n, r: a.ok / a.n })).sort((a, b) => a.r - b.r).slice(0, 10);
-  const uAgg = UNITS.map((u, i) => { const L = all.filter(l => BY[l.id] && BY[l.id].u === i); return { u, n: L.length, r: L.length ? L.filter(l => l.ok).length / L.length : null }; });
-  const p = v => v == null ? '—' : Math.round(v * 100) + '%', tm = t => t ? `${new Date(t).getMonth() + 1}/${new Date(t).getDate()} ${String(new Date(t).getHours()).padStart(2, '0')}:${String(new Date(t).getMinutes()).padStart(2, '0')}` : '—';
-  draw(`<h2 style="font-size:28px">老師後台</h2><p class="lead">${CL.mode === 'gas' ? '資料來自你的 Google 試算表。學生登入（暱稱＋4 位數密碼）後，作答紀錄每次作答幾秒後自動上傳。' : '只有你（擁有者）和編輯者看得到這一頁。學生必須以「參與者」以上權限開啟網站並設定暱稱，紀錄才會上傳。'}</p>
-  <div class="box row" style="gap:28px"><div><div class="muted">學生人數</div><div class="big">${st.length}</div></div><div><div class="muted">本週有作答</div><div class="big">${st.filter(s => s.wn).length}</div></div><div><div class="muted">本週作答題次</div><div class="big">${wAll.length}</div></div><div><div class="muted">全班整體答對率</div><div class="big">${all.length ? Math.round(all.filter(l => l.ok).length / all.length * 100) : 0}%</div></div>
-  <div class="row" style="margin-left:auto"><button class="btn ghost" id="trf">重新整理</button><button class="btn ghost" id="tcsv">複製成績表</button></div></div>
-  <div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0">學生作答狀況</h2><div class="chips">${[['wk', '本週題數'], ['tot', '總題數'], ['acc', '答對率'], ['last', '最近作答'], ['nick', '暱稱']].map(([k, n]) => `<button class="chip ${TV.sort === k ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div></div>
-  ${rows.length ? `<div class="scroll"><table class="qt tt"><thead><tr><th>暱稱</th>${CL.mode === 'gas' ? '' : '<th>Claude 帳號</th>'}<th>本週題數</th><th>本週答對率</th><th>總題數</th><th>總答對率</th><th>待訂正</th><th>模擬考</th><th>最近作答</th></tr></thead><tbody>${rows.map((s, i) => `<tr data-i="${st.indexOf(s)}" class="${TV.sel === st.indexOf(s) ? 'sel' : ''}"><td class="nk"></td>${CL.mode === 'gas' ? '' : '<td class="ac"></td>'}<td>${s.wn}</td><td>${s.wn ? p(s.wok / s.wn) : '—'}</td><td>${s.n}</td><td>${s.n ? p(s.ok / s.n) : '—'}</td><td>${s.nw}</td><td>${s.nex ? s.nex + ' 次・最高 ' + s.best : '—'}</td><td>${tm(s.last)}</td></tr>`).join('')}</tbody></table></div><p class="muted">點一位學生看詳細紀錄。</p>` : '<div class="empty">還沒有學生上傳紀錄。把網站分享給學生（參與者權限），他們設定暱稱後就會出現在這裡。</div>'}</div>
-  <div id="tdet"></div>
-  <div class="box"><h2>全班各單元答對率</h2>${uAgg.map(x => `<div class="bar"><span>${esc(x.u)} <span class="muted">${x.n} 題次</span></span><span class="tr"><i style="width:${x.r == null ? 0 : Math.round(x.r * 100)}%"></i></span><span>${p(x.r)}</span></div>`).join('')}</div>
-  <div class="box"><h2>全班最常答錯的題目</h2><p class="muted" style="margin:0 0 8px">至少 3 題次作答的題目，依全班答對率由低到高；右側為全國答對率。</p>${hardQ.length ? `<div class="wl">${hardQ.map(h => { const q = BY[h.id]; return `<button class="wi" data-q="${h.id}"><span class="qn">${q.y}-${q.n}</span><span>${esc(q.t)}</span><span class="muted" style="flex:none">全班 ${p(h.r)}（${h.n} 題次）・全國 ${pct(q.st.P)}</span></button>`; }).join('')}</div>` : '<div class="empty">資料還不夠。</div>'}</div>`);
-  $app.querySelectorAll('.tt tbody tr').forEach(tr => { const s = st[+tr.dataset.i]; tr.querySelector('.nk').textContent = s.nick || '（未設定）'; const ac = tr.querySelector('.ac'); if (ac) ac.textContent = s.acct || '—'; tr.onclick = () => { TV.sel = +tr.dataset.i; drawTeacher(); document.getElementById('tdet').scrollIntoView({ behavior: 'smooth' }); }; });
-  $app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { TV.sort = b.dataset.s; drawTeacher(); });
-  $app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { location.hash = 'practice'; setTimeout(() => run([BY[b.dataset.q]], 'practice'), 0); });
-  $app.querySelector('#trf').onclick = vTeacher;
-  $app.querySelector('#tcsv').onclick = async () => { const csv = [['暱稱', 'Claude帳號', '本週題數', '本週答對率', '總題數', '總答對率', '待訂正', '模擬考次數', '模擬考最高分', '最近作答'].join(',')].concat(rows.map(s => [s.nick, s.acct, s.wn, s.wn ? p(s.wok / s.wn) : '', s.n, s.n ? p(s.ok / s.n) : '', s.nw, s.nex, s.best < 0 ? '' : s.best, tm(s.last)].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))).join('\n'); try { await navigator.clipboard.writeText(csv); dialog('成績表已複製，可直接貼到 Excel 或 Google 試算表。', '好', null, ''); } catch (e) { dialog('無法自動複製，請改用電腦版瀏覽器再試一次。', '好', null, ''); } };
-  if (TV.sel != null && st[TV.sel]) teacherDetail(st[TV.sel]);
-}
-function teacherDetail(s) {
-  const p = v => v == null ? '—' : Math.round(v * 100) + '%';
-  const per = UNITS.map((u, i) => { const L = s.L.filter(l => BY[l.id] && BY[l.id].u === i); return { u, n: L.length, r: L.length ? L.filter(l => l.ok).length / L.length : null }; }).filter(x => x.n);
-  const recent = s.L.slice(-40).reverse(), wr = Object.keys(s.wrong || {}).filter(id => BY[id]);
-  const box = document.getElementById('tdet');
-  box.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0"><span class="dn"></span> 的作答紀錄</h2><button class="btn ghost" id="tcl">關閉</button></div>
-  <h3 style="font-size:16px;margin:14px 0 6px">各單元答對率</h3>${per.length ? per.map(x => `<div class="bar"><span>${esc(x.u)} <span class="muted">${x.n} 題次</span></span><span class="tr"><i style="width:${Math.round(x.r * 100)}%"></i></span><span>${p(x.r)}</span></div>`).join('') : '<p class="muted">尚無資料</p>'}
-  <h3 style="font-size:16px;margin:14px 0 6px">模擬考</h3>${(s.exams || []).length ? `<div class="scroll"><table class="qt"><thead><tr><th>日期</th><th>年度</th><th>分數</th><th>用時</th></tr></thead><tbody>${s.exams.slice().reverse().map(e => `<tr><td>${new Date(e.t).getMonth() + 1}/${new Date(e.t).getDate()}</td><td>${+e.y}</td><td>${+e.score}</td><td>${+e.dur} 分</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">尚未考過整份試卷</p>'}
-  <h3 style="font-size:16px;margin:14px 0 6px">待訂正的錯題（${wr.length}）</h3>${wr.length ? `<div class="chips">${wr.map(id => `<span class="tag">${dgTag(BY[id].d)} ${BY[id].y}-${BY[id].n} ${esc(BY[id].unit)}</span>`).join('')}</div>` : '<p class="muted">沒有</p>'}
-  <h3 style="font-size:16px;margin:14px 0 6px">最近 40 次作答</h3><div class="scroll"><table class="qt"><thead><tr><th>時間</th><th>題目</th><th>單元</th><th>結果</th><th>模式</th></tr></thead><tbody>${recent.map(l => { const q = BY[l.id]; return q ? `<tr><td>${new Date(l.t).getMonth() + 1}/${new Date(l.t).getDate()} ${String(new Date(l.t).getHours()).padStart(2, '0')}:${String(new Date(l.t).getMinutes()).padStart(2, '0')}</td><td>${q.y}-${q.n}</td><td>${esc(UNITS[q.u])}</td><td style="color:${l.ok ? 'var(--ok)' : 'var(--red)'}">${l.ok ? '對' : '錯'}</td><td>${{ practice: '練習', wrong: '錯題', exam: '模擬考' }[l.m] || ''}</td></tr>` : ''; }).join('')}</tbody></table></div></div>`;
-  box.querySelector('.dn').textContent = s.nick || s.acct || '學生';
-  box.querySelector('#tcl').onclick = () => { TV.sel = null; drawTeacher(); };
-}
-
 /* ---------- 路由 ---------- */
 function route() {
   const h = (location.hash || '#practice').slice(1);
@@ -678,7 +464,6 @@ function route() {
   if (h === 'exam') E ? (E.live ? vExam() : vReview()) : vExamPick();
   else if (h === 'wrong') { S = null; vWrong(); }
   else if (h === 'stats') vStats();
-  else if (h === 'teacher') { if (CL.admin) vTeacher(); else if (!CL.init) draw('<p class="lead">確認身分中…</p>'); else { location.hash = 'practice'; return; } }
   else { if (S) vRun(); else vPractice(); }
 }
 document.getElementById('nav').addEventListener('click', e => {
@@ -690,6 +475,6 @@ window.addEventListener('hashchange', route);
 strip(); route();
 }
 </script>
-<footer class="noprint" style="max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 40px"><p class="src"><a href="#" id="tlogin" hidden style="color:var(--sub);margin-right:10px">老師登入</a>試題與標準答案以國中教育會考官方公告為準（臺師大心理與教育測驗研究發展中心），附圖依原卷重繪。詳解與動畫為本站自行編寫，非官方詳解。難度依全國考生答對率分級，答對率整理自官方公告「各題通過率」與「國中會考題庫統計分析系統」。</p></footer>
+<footer class="noprint" style="max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 40px"><p class="src">試題與標準答案以國中教育會考官方公告為準（臺師大心理與教育測驗研究發展中心），附圖依原卷重繪。詳解與動畫為本站自行編寫，非官方詳解。難度依全國考生答對率分級，答對率整理自官方公告「各題通過率」與「國中會考題庫統計分析系統」。</p></footer>
 </body>
 </html>
