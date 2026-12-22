@@ -6,7 +6,7 @@
 <title>會考數學 刷題本</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="extra.css?v=3">
+<link rel="stylesheet" href="extra.css?v=4">
 <style>
 /* VOICE: 安靜、專注的考場；像一份攤開的試卷配一張劃記答案卡
    IDEA: 會考答案卡——紅色框線、橢圓劃記格；進度、作答、成績都用劃記格表現
@@ -45,7 +45,7 @@ nav a.on{background:var(--redsoft);color:var(--red);font-weight:700}
 <header class="top noprint"><div class="topin">
   <div class="brand"><h1>會考數學 刷題本</h1><p id="sub">國中教育會考 · 110–115 年歷屆試題</p></div>
   <div class="card-strip" id="strip" aria-label="最近 25 次作答"></div>
-  <nav id="nav"><a href="#practice">自由練習</a><a href="#exam">整份模擬考</a><a href="#wrong">錯題本</a><a href="#stats">我的紀錄</a><a href="../index.html" class="xl">首頁</a><a href="#logout" id="who" hidden></a></nav>
+  <nav id="nav"><a href="#exam">歷屆考題</a><a href="#practice">單元練習</a><a href="#wrong">錯題本</a><a href="#stats">我的紀錄</a><a href="../index.html" class="xl">首頁</a><a href="#logout" id="who" hidden></a></nav>
 </div></header>
 
 <style>
@@ -289,7 +289,7 @@ async function login(name, pin) {
 }
 function logout() {
   if (U.timer) push(true); clearTimeout(U.retry); clearInterval(timer); try { sessionStorage.removeItem('cap:me'); } catch (e) {}
-  Object.assign(U, { name: '', pin: '', st: 'local', timer: null }); D = blank(); S = E = null; SEL.clear(); strip(); history.replaceState(null, '', '#practice'); route();
+  Object.assign(U, { name: '', pin: '', st: 'local', timer: null }); D = blank(); S = E = null; SEL.clear(); strip(); history.replaceState(null, '', '#exam'); route();
 }
 function vLogin() {
   if (URL_) check();
@@ -394,7 +394,7 @@ function vPractice() {
   const c = D.cfg, P = pool();
   const cnt = u => QS.filter(q => q.u === u).length, dcnt = d => QS.filter(q => q.d === d).length;
   const ord = { '難': 0, '中': 1, '易': 2 };
-  draw(`<h2 style="font-size:28px">自由練習</h2><p class="lead">依難度、單元、年度篩選。程度好的可以直接挑「難」題；基礎還不穩，就先把「易」題反覆練熟。答錯的題目會自動收進錯題本。</p>
+  draw(`<h2 style="font-size:28px">單元練習</h2><p class="lead">依單元、難度、年度挑題。程度好的可以直接挑「難」題；基礎還不穩，就先把「易」題反覆練熟。答錯的題目會自動收進錯題本。</p>
   <div class="box"><h2>難度 <span class="muted">（依全國答對率：${CONFIG.easyFrom * 100}% 以上易、${CONFIG.midFrom * 100}%～${CONFIG.easyFrom * 100 - 1}% 中、不到 ${CONFIG.midFrom * 100}% 難；不選＝全部）</span></h2><div class="chips">${['易', '中', '難'].map(d => `<button class="chip ${c.diffs.includes(d) ? 'on' : ''}" data-d="${d}">${dgTag(d)} <small>${dcnt(d)} 題</small></button>`).join('')}</div></div>
   <div class="box"><h2>單元 <span class="muted">（不選＝全部）</span></h2><div class="chips">${UNITS.map((u, i) => cnt(i) ? `<button class="chip ${c.units.includes(i) ? 'on' : ''}" data-u="${i}">${esc(u)}<small>${cnt(i)}</small></button>` : '').join('')}</div></div>
   <div class="box"><h2>年度 <span class="muted">（不選＝全部）</span></h2><div class="chips">${YEARS.map(y => `<button class="chip ${c.years.includes(y) ? 'on' : ''}" data-y="${y}">${y}</button>`).join('')}</div>
@@ -415,14 +415,18 @@ function vPractice() {
 
 /* ---------- 一題一題作答（練習／錯題） ---------- */
 let S = null;
-function run(list, mode) { S = { list: list.map(q => q.id), i: 0, mode, ans: {}, right: 0 }; vRun(); }
+function run(list, mode, y) { S = { list: list.map(q => q.id), i: 0, mode, y, ans: {}, right: 0 }; vRun(); }
+/* 整份歷屆考題：照原題號，一題一題看詳解；做到一半會從還沒做的那題繼續 */
+const paper = y => QS.filter(q => q.y === y).sort((a, b) => a.n - b.n);
+const doneSet = () => new Set(D.log.map(l => l.id));
+function runPaper(y) { const L = paper(y), dn = doneSet(); run(L, 'practice', y); const i = L.findIndex(q => !dn.has(q.id)); if (i > 0) { S.i = i; vRun(); } }
 function vRun(how = 'top') {
   const q = BY[S.list[S.i]], a = S.ans[q.id], done = !!a;
   const verdict = done ? `<div class="verdict ${isOk(q, a) ? 'ok' : 'no'}">${isOk(q, a) ? '答對了！' : `${a === '?' ? '' : '答錯了，'}正確答案是 ${ansTxt(q)}，跟著下面的步驟看一遍`}</div>` : '';
   const sheet = S.list.map((id, i) => { const x = S.ans[id]; return `<button data-j="${i}" class="${i === S.i ? 'cur' : ''} ${x ? (isOk(BY[id], x) ? 'r' : 'w') : ''}" aria-label="第 ${i + 1} 題">${i + 1}<i></i></button>`; }).join('');
-  draw(`<div class="qwrap"><div>${qCard(q, `${S.i + 1} / ${S.list.length}`, { pick: a, reveal: done, lock: done, verdict, exp: true, peek: !done })}
+  draw(`<div class="qwrap"><div>${qCard(q, S.y ? `第 ${q.n} 題` : `${S.i + 1} / ${S.list.length}`, { pick: a, reveal: done, lock: done, verdict, exp: true, peek: !done })}
   <div class="nav2"><button class="btn ghost" id="pv" ${S.i ? '' : 'disabled'}>上一題</button>${S.i < S.list.length - 1 ? `<button class="btn" id="nx">下一題</button>` : `<button class="btn" id="fin">結束並看結果</button>`}</div></div>
-  <aside class="side"><div class="muted">${S.mode === 'wrong' ? '錯題重練' : '自由練習'} · 答對 ${Object.entries(S.ans).filter(([id, k]) => isOk(BY[id], k)).length} / ${Object.keys(S.ans).length}</div><div class="sheet" style="margin-top:10px">${sheet}</div></aside></div>`);
+  <aside class="side"><div class="muted">${S.mode === 'wrong' ? '錯題重練' : S.y ? S.y + ' 年整份考題' : '單元練習'} · 答對 ${Object.entries(S.ans).filter(([id, k]) => isOk(BY[id], k)).length} / ${Object.keys(S.ans).length}</div><div class="sheet" style="margin-top:10px">${sheet}</div></aside></div>`);
   $app.querySelectorAll('.opt').forEach(b => b.onclick = () => { const k = b.dataset.k; S.ans[q.id] = k; rec(q, isOk(q, k), S.mode); vRun('verdict'); });
   $app.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { S.i = +b.dataset.j; vRun(); });
   const pk = $app.querySelector('#peek'); if (pk) pk.onclick = () => { S.ans[q.id] = '?'; rec(q, false, S.mode); vRun('verdict'); };
@@ -435,21 +439,25 @@ function vRun(how = 'top') {
 function vDone() {
   const n = Object.keys(S.ans).length, r = Object.entries(S.ans).filter(([id, k]) => isOk(BY[id], k)).length;
   draw(`<div class="box" style="text-align:center;padding:36px 20px"><div class="muted">本次作答</div><div class="big" style="margin:10px 0">${r} / ${n}</div><p class="lead" style="margin:0 auto 18px">${n ? (r === n ? '全對，漂亮！' : `答錯的 ${n - r} 題已收進錯題本。`) : '這次沒有作答。'}</p>
-  <div class="row" style="justify-content:center"><a class="btn" href="#wrong" style="text-decoration:none;display:inline-flex;align-items:center">看錯題本</a><button class="btn ghost" id="same">同一組再練一次</button><button class="btn ghost" id="again">換一組</button></div></div>`);
-  $app.querySelector('#again').onclick = () => { S = null; vPractice(); };
-  $app.querySelector('#same').onclick = () => run(shuffle(S.list.map(id => BY[id])), S.mode);
+  <div class="row" style="justify-content:center"><a class="btn" href="#wrong" style="text-decoration:none;display:inline-flex;align-items:center">看錯題本</a><button class="btn ghost" id="same">同一組再練一次</button><button class="btn ghost" id="again">${S.y ? '選其他年度' : '換一組'}</button></div></div>`);
+  $app.querySelector('#again').onclick = () => { const y = S.y; S = null; y ? vExamPick() : vPractice(); };
+  $app.querySelector('#same').onclick = () => { const L = S.list.map(id => BY[id]); run(S.y ? L : shuffle(L), S.mode, S.y); };
 }
 
 /* ---------- 整份模擬考 ---------- */
 let E = null, timer = null;
 function vExamPick() {
-  const best = y => { const xs = D.exams.filter(x => x.y === y); return xs.length ? Math.max(...xs.map(x => x.score)) : null; };
-  draw(`<h2 style="font-size:28px">整份模擬考</h2><p class="lead">依官方試卷原順序作答，限時 ${EXAM_MIN} 分鐘，滿分 100 分（只算選擇題）。可在答案卡上跳題、改答，交卷後逐題檢討。</p>
-  <div class="years">${FULL.map(y => { const b = best(y); return `<button class="yc" data-y="${y}"><span class="muted">國中教育會考</span><b>${y} 年</b><span class="muted">${b === null ? '尚未作答' : '最高 ' + b + ' 分'} · ${RATES[y].length} 題</span></button>`; }).join('')}</div>`);
+  const best = y => { const xs = D.exams.filter(x => x.y === y); return xs.length ? Math.max(...xs.map(x => x.score)) : null; }, dn = doneSet();
+  draw(`<h2 style="font-size:28px">歷屆考題</h2><p class="lead">選一個年度，照官方題號把整份考題做完。「逐題練習」每答一題馬上看動畫詳解；「計時模擬考」限時 ${EXAM_MIN} 分鐘，交卷後才看答案。</p>
+  <div class="years pp">${FULL.map(y => { const L = paper(y), k = L.filter(q => dn.has(q.id)).length, b = best(y);
+    return `<div class="yc"><div><span class="muted">國中教育會考 · 數學</span><br><b>${y} 年</b> <span class="muted">選擇題 ${L.length} 題</span></div>
+    <div class="nr" style="grid-template-columns:minmax(0,1fr) auto"><span class="tr"><i style="width:${k / L.length * 100}%"></i></span><span>已做 ${k} / ${L.length}</span></div>
+    <button class="btn" data-r="${y}">${k && k < L.length ? '繼續逐題練習' : '逐題練習'}</button><button class="btn ghost" data-y="${y}">計時模擬考${b === null ? '' : `（最高 ${b} 分）`}</button></div>`; }).join('')}</div>`);
+  $app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => runPaper(+b.dataset.r));
   $app.querySelectorAll('[data-y]').forEach(b => b.onclick = () => startExam(+b.dataset.y));
 }
 function startExam(y) {
-  E = { y, list: QS.filter(q => q.y === y).sort((a, b) => a.n - b.n).map(q => q.id), i: 0, ans: {}, end: Date.now() + EXAM_MIN * 60000, t0: Date.now(), live: true };
+  S = null; E = { y, list: QS.filter(q => q.y === y).sort((a, b) => a.n - b.n).map(q => q.id), i: 0, ans: {}, end: Date.now() + EXAM_MIN * 60000, t0: Date.now(), live: true };
   clearInterval(timer); timer = setInterval(tick, 1000); vExam();
 }
 function tick() {
@@ -551,18 +559,20 @@ function route() {
   who(); document.querySelectorAll('#nav a[href^="#"]').forEach(a => { if (a.id !== 'who') a.hidden = !U.name; });
   if (!U.name) return vLogin();
   if (location.hash === '#logout') return logout();
-  const h = (location.hash || '#practice').slice(1);
+  const h = (location.hash || '#exam').slice(1);
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
   if (E && E.live && h !== 'exam') { location.hash = 'exam'; return; }
-  if (h === 'exam') E ? (E.live ? vExam() : vReview()) : vExamPick();
+  if (S && (h === 'exam') !== !!S.y) S = null;  /* 換頁就結束另一邊的練習 */
+  if (h === 'exam') E ? (E.live ? vExam() : vReview()) : S ? vRun() : vExamPick();
   else if (h === 'wrong') { S = null; vWrong(); }
   else if (h === 'stats') vStats();
-  else { if (S) vRun(); else vPractice(); }
+  else if (h === 'practice') { if (S) vRun(); else vPractice(); }
+  else { location.hash = 'exam'; }
 }
 document.getElementById('nav').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a) return;
   if (E && E.live && a.getAttribute('href') !== '#exam') { e.preventDefault(); dialog('考試進行中，離開會放棄本次作答。', '放棄並離開', () => { E = null; clearInterval(timer); location.hash = a.getAttribute('href').slice(1); }); return; }
-  if (a.getAttribute('href') === location.hash) { e.preventDefault(); if (location.hash === '#practice' || !location.hash) S = null; if (location.hash === '#exam' && E && !E.live) E = null; route(); }
+  if (a.getAttribute('href') === (location.hash || '#exam')) { e.preventDefault(); S = null; if (E && !E.live) E = null; route(); }
 });
 window.addEventListener('hashchange', () => { if (U.name) route(); });
 strip();

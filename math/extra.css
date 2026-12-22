@@ -32,3 +32,4 @@ sup{line-height:0;font-size:.68em}
 .paper .passage{border:2px solid #c5ccda;border-radius:10px;padding:10px 18px;font-size:18px;line-height:1.85;margin:12px 0}.paper .figwrap{text-align:center;margin:6px 0 16px}.paper .figwrap svg{max-width:100%;height:auto}
 @media print{body{background:#fff}.noprint{display:none!important}main{max-width:none;padding:0}.pv{padding:0;border:0}.newpage{break-before:page}}
 .lb{display:block;margin:12px 0 4px;font-weight:500}#who{margin-left:auto}
+.years.pp{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.pp .yc{cursor:default;gap:12px;padding:18px}.pp .yc:hover{border-color:var(--line)}.pp .nr .tr{height:10px}.pp .nr .tr i{background:var(--red)}.pp .btn{width:100%}
