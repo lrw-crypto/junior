@@ -10,18 +10,21 @@
 
 ## 目前進度
 
-110–115 年共 151 題選擇題的通過率已建好；題目與詳解已完成 6 題（112 年第 1、2、4 題，113 年第 1 題，115 年第 1、3 題），其餘待匯入。非選擇題尚未納入。
+- **115 年：25 題選擇題全部完成**，答案已與官方參考答案核對，通過率已與官方公告核對
+- 112 年第 1、2、4 題，113 年第 1 題已完成
+- 其餘年度題目待匯入（通過率已建好，但 110–114 年尚未與官方逐題核對）
+- 非選擇題尚未納入
 
 ## 檔案
 
 | 檔案 | 內容 |
 |---|---|
-| `data/math.js` | 題目、選項、答案、詳解步驟 |
+| `data/math.js`、`data/math-115.js` | 題目、選項、答案、詳解步驟 |
 | `data/config.js` | 難度門檻、單元表、各題通過率 |
 | `js/draw.js` | 畫圖工具與數學記號 |
 | `js/app.js`、`js/pdf.js` | 網站功能、錯題本 PDF |
 
 ## 來源
 
-試題：國中教育會考（臺師大心測中心）。通過率：[國中會考題庫統計分析系統](https://chihhsiangchien.github.io/question_database/)。詳解為自編，非官方詳解。
+試題：國中教育會考（臺師大心測中心）。通過率：官方公告與[國中會考題庫統計分析系統](https://chihhsiangchien.github.io/question_database/)。詳解為自編，非官方詳解。
 PDF 功能使用 [jsPDF](https://github.com/parallax/jsPDF) 與 [html2canvas](https://github.com/niklasvh/html2canvas)（皆為 MIT 授權）。

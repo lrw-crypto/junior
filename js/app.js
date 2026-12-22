@@ -47,7 +47,7 @@
     if (!list.includes(q)) list = QUESTIONS.filter(x => x.y === q.y);
     const i = list.indexOf(q), prev = list[i - 1], next = list[i + 1];
     app.innerHTML = `<div class="row"><b>${q.y} 年第 ${q.n} 題</b>${tag(q)}<span class="mute">${q.unit}</span></div>
-      <section class="card"><div class="stem">${mk(q.stem)}</div>${q.fig ? `<div class="stage">${q.fig}</div>` : ''}
+      <section class="card">${q.passage ? `<div class="passage">${mk(q.passage)}</div>` : ''}<div class="stem">${mk(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}
         <div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">(${L[k]}) ${mk(o)}</button>`).join('')}</div>
         <div id="fb" aria-live="polite"></div>
         <div class="row"><button id="show">不會做，直接看步驟</button><button id="mark"></button></div></section>
@@ -91,7 +91,7 @@
     app.innerHTML = `<h1>錯題區</h1><p class="mute">勾選要印的題目，下載成 A4 錯題本。</p>
       <div class="row"><button id="all">全選</button><button id="none">全不選</button><label class="check"><input type="checkbox" id="sp" checked>留訂正空格</label><label class="check"><input type="checkbox" id="so" checked>附詳解（放在最後）</label></div>
       <div class="row"><button class="pri" id="dl"></button><span id="msg" role="status"></span></div>
-      <ul class="card wrongs">${qs.map(q => `<li><label><input type="checkbox" value="${q.id}" ${picked.has(q.id) ? 'checked' : ''}><span><b>${q.y} 年第 ${q.n} 題</b> ${tag(q)}<br>${mk(q.stem)}</span></label><a class="btn" href="#/q/${q.id}">重做</a><button data-rm="${q.id}">學會了，移除</button></li>`).join('')}</ul>`;
+      <ul class="card wrongs">${qs.map(q => `<li><label><input type="checkbox" value="${q.id}" ${picked.has(q.id) ? 'checked' : ''}><span><b>${q.y} 年第 ${q.n} 題</b> ${tag(q)}<br>${mk(q.stem.split('<br>')[0])}</span></label><a class="btn" href="#/q/${q.id}">重做</a><button data-rm="${q.id}">學會了，移除</button></li>`).join('')}</ul>`;
     const dl = document.getElementById('dl'), msg = document.getElementById('msg'), boxes = [...app.querySelectorAll('.wrongs input')];
     const upd = () => { picked = new Set(boxes.filter(b => b.checked).map(b => b.value)); dl.textContent = `下載錯題本 PDF（${picked.size} 題）`; dl.disabled = !picked.size; };
     boxes.forEach(b => b.onchange = upd); upd();

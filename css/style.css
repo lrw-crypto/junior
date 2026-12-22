@@ -44,14 +44,19 @@ a.cell:hover{background:#eaf1fd}.cell.off{background:transparent;border-style:da
 .root{white-space:nowrap;display:inline-block;line-height:18px;vertical-align:middle;height:24px;margin:0 .1em}.root svg{display:inline-block;width:12px;height:24px;vertical-align:top}.root span{border-top:2px solid #1d2b4f;padding:0 .12em;display:inline-block;height:24px;vertical-align:top}
 .sys{display:inline-block;vertical-align:middle;border-left:3px solid currentColor;border-radius:8px 0 0 8px;padding-left:.5em;line-height:1.5}.sys span{display:block}
 sup{line-height:0;font-size:.68em}
+.seg{display:inline-block;line-height:1.15;border-top:2px solid currentColor}.arc{border-radius:50%/6px 6px 0 0}
+.tb{border-collapse:collapse;margin:8px auto;font-size:18px;line-height:1.5;background:#fff}.tb th,.tb td{border:1px solid #1d2b4f;padding:3px 14px;text-align:center}
+.passage{border:2px solid var(--line);border-radius:10px;padding:10px 18px;font-size:18px;line-height:1.85;margin:12px 0}.passage .bx{border:1px solid #1d2b4f;padding:2px 12px;display:inline-block;margin:4px 0}
+.figwrap{text-align:center;margin:6px 0 16px}.figwrap svg{max-width:100%;height:auto}
 /* 動畫：只寫起點，終點就是原本的位置 */
 @keyframes in{from{opacity:0;transform:translateY(12px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.12)}}
 @keyframes draw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}
 @keyframes mv{from{transform:translate(var(--dx),var(--dy)) rotate(var(--ro))}}
 .in{animation:in .5s both}.pop{animation:pop .5s both;transform-box:fill-box;transform-origin:center}
-.draw{stroke-dasharray:1;animation:draw .6s both}.mv{animation:mv 1.2s ease-in-out both;transform-box:fill-box;transform-origin:center}
-@media (prefers-reduced-motion:reduce){.in,.pop,.draw,.mv{animation:none}}
+@keyframes fade{from{opacity:0}}
+.fade{animation:fade .8s both}.draw{stroke-dasharray:1;animation:draw .6s both}.mv{animation:mv 1.2s ease-in-out both;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.in,.pop,.draw,.mv,.fade{animation:none}}
 /* A4 錯題本（畫面外排版，再轉成 PDF） */
 #paper{position:absolute;left:-9999px;top:0;width:680px;background:#fff;color:#111}
 #paper .blk{padding:10px 0 14px;font-size:17px;line-height:1.8;background:#fff}

@@ -4,7 +4,7 @@ window.makeNotebook = async function (qs, opt) {
   const name = q => `${q.y} 年第 ${q.n} 題`;
   const blocks = [`<h1>會考數學錯題本</h1><div>姓名：＿＿＿＿＿＿＿　日期：${new Date().toLocaleDateString('zh-TW')}　共 ${qs.length} 題</div>`];
   qs.forEach((q, i) => blocks.push(`<div class="hd">${i + 1}.　${name(q)}　${q.unit}　難度：${q.level.name}（通過率 ${q.pct}%）</div>
-    <div class="stem">${mk(q.stem)}</div>${q.fig || ''}<div class="po">${q.opts.map((o, k) => `<div>(${L[k]}) ${mk(o)}</div>`).join('')}</div>
+    ${q.passage ? `<div class="passage">${mk(q.passage)}</div>` : ''}<div class="stem">${mk(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}<div class="po">${q.opts.map((o, k) => `<div>(${L[k]}) ${mk(o)}</div>`).join('')}</div>
     ${opt.space ? '<div class="space">訂正區</div>' : ''}`));
   if (opt.solution) {
     blocks.push('<!--page--><h1>詳解</h1>');
