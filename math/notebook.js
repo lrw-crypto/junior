@@ -18,7 +18,7 @@ window.makeNotebook = async function (qs, opt, progress) {
   try {
     for (const [i, b] of blocks.entries()) {
       if (progress) progress(i + 1, blocks.length);
-      holder.innerHTML = `<div class="blk">${b.html}</div>`;
+      holder.innerHTML = `<div class="blk0">${b.html}</div>`;
       const c = await html2canvas(holder.firstChild, { scale: 2, backgroundColor: '#ffffff', logging: false });
       let h = c.height * W / c.width, w = W;
       if (h > MAX - TOP) { w = W * (MAX - TOP) / h; h = MAX - TOP; }
