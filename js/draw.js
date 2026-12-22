@@ -1,0 +1,27 @@
+// 畫圖小工具：每個函式回傳一段 SVG。d = 幾秒後出現（動畫），最終位置就是寫的座標。
+(function () {
+  const C = { ink:'#1d2b4f', blue:'#2563c9', red:'#d6453d', green:'#1f8a5b', soft:'#dce8fb', pink:'#fbe0dc', mint:'#d8f0e3', grey:'#8a94ab' };
+  const st = (d, more='') => `style="animation-delay:${d||0}s;${more}"`;
+  const T = (x, y, s, o={}) => `<text class="${o.c||'in'}" ${st(o.d, o.v||'')} x="${x}" y="${y}" font-size="${o.s||30}" font-weight="${o.w||700}" fill="${o.f||C.ink}" text-anchor="${o.a||'middle'}" font-family="'Noto Sans TC','Noto Sans CJK TC','PingFang TC','Microsoft JhengHei',sans-serif">${s}</text>`;
+  const R = (x, y, w, h, o={}) => `<rect class="${o.c||'in'}" ${st(o.d, o.v||'')} x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??6}" fill="${o.f||C.soft}" stroke="${o.k||C.blue}" stroke-width="${o.w??2}"/>`;
+  const L = (x1, y1, x2, y2, o={}) => `<line class="draw" pathLength="1" ${st(o.d)} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.k||C.ink}" stroke-width="${o.w||3}" stroke-linecap="round"/>`;
+  const P = (path, o={}) => `<path class="draw" pathLength="1" ${st(o.d)} d="${path}" fill="none" stroke="${o.k||C.ink}" stroke-width="${o.w||3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const O = (x, y, r, o={}) => `<circle class="${o.c||'pop'}" ${st(o.d)} cx="${x}" cy="${y}" r="${r}" fill="${o.f||'none'}" stroke="${o.k||C.red}" stroke-width="${o.w??3}"/>`;
+  // 分數，(x,y) 是分數線中心
+  const F = (x, y, a, b, o={}) => { const s=o.s||28, w=(o.width||Math.max(String(a).length,String(b).length)*s*.62+8)/2;
+    return `<g class="${o.c||'in'}" ${st(o.d, o.v||'')}><line x1="${x-w}" y1="${y}" x2="${x+w}" y2="${y}" stroke="${o.f||C.ink}" stroke-width="2.5"/>`+
+      T(x, y-s*.32, a, {s, f:o.f, c:'n'}) + T(x, y+s*1.02, b, {s, f:o.f, c:'n'}) + '</g>'; };
+  // 根號，x 是左邊界，y 是文字基線
+  const Q = (x, y, txt, o={}) => { const s=o.s||34, w=o.width||String(txt).length*s*.6+8;
+    return `<g class="${o.c||'in'}" ${st(o.d)}><path d="M${x} ${y-s*.32} l${s*.16} ${-s*.1} l${s*.22} ${s*.5} l${s*.26} ${-s*1.06} h${w}" fill="none" stroke="${o.f||C.ink}" stroke-width="2.6" stroke-linejoin="round"/>`+
+      T(x+s*.66+w/2, y, txt, {s, f:o.f, c:'n'}) + '</g>'; };
+  const svg = (body, h=210) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 ${h}" width="480" height="${h}">${body}</svg>`;
+  window.D = { C, T, R, L, P, O, F, Q, svg };
+
+  // 題目文字的簡單記號：{f:3,7} 分數、{r:15} 根號、^{3} 次方、**重點**
+  window.mk = s => String(s)
+    .replace(/\{f:([^,{}]+),([^{}]+)\}/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
+    .replace(/\{r:([^{}]+)\}/g, '<span class="root"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 24" width="12" height="24"><path d="M1 14 L4 12 L7 22 L11 1 L12 1" fill="none" stroke="#1d2b4f" stroke-width="1.8"/></svg><span>$1</span></span>')
+    .replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+    .replace(/\*\*(.+?)\*\*/g, '<b class="key">$1</b>');
+})();
