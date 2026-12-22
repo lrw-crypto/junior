@@ -33,3 +33,5 @@ sup{line-height:0;font-size:.68em}
 @media print{body{background:#fff}.noprint{display:none!important}main{max-width:none;padding:0}.pv{padding:0;border:0}.newpage{break-before:page}}
 .lb{display:block;margin:12px 0 4px;font-weight:500}#who{margin-left:auto}
 .years.pp{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.pp .yc{cursor:default;gap:12px;padding:18px}.pp .yc:hover{border-color:var(--line)}.pp .nr .tr{height:10px}.pp .nr .tr i{background:var(--red)}.pp .btn{width:100%}
+.dg.f{background:light-dark(#e6eefb,#1d2b45);color:var(--vb)}.wr0{border:1.5px dashed var(--line);border-radius:12px;padding:14px 16px;font-size:16px}.keys{margin:0 0 12px;padding-inline-start:1.3em;font-size:16px}.lv{gap:8px}.verdict.ansb{background:light-dark(#f4f6fa,#20242a);color:var(--ink);line-height:1.9}.verdict.ansb.ok{background:var(--oksoft)}.verdict.ansb.no{background:var(--redsoft)}
+.paper .space.tall{height:300px}
