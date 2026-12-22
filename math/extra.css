@@ -31,3 +31,4 @@ sup{line-height:0;font-size:.68em}
 .paper h1{font-size:25px;color:#111;margin:0 0 4px}.paper .sol{line-height:2}.paper .key{color:#b3261e}
 .paper .passage{border:2px solid #c5ccda;border-radius:10px;padding:10px 18px;font-size:18px;line-height:1.85;margin:12px 0}.paper .figwrap{text-align:center;margin:6px 0 16px}.paper .figwrap svg{max-width:100%;height:auto}
 @media print{body{background:#fff}.noprint{display:none!important}main{max-width:none;padding:0}.pv{padding:0;border:0}.newpage{break-before:page}}
+.lb{display:block;margin:12px 0 4px;font-weight:500}#who{margin-left:auto}

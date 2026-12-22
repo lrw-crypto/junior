@@ -6,7 +6,7 @@
 <title>會考數學 刷題本</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="extra.css?v=2">
+<link rel="stylesheet" href="extra.css?v=3">
 <style>
 /* VOICE: 安靜、專注的考場；像一份攤開的試卷配一張劃記答案卡
    IDEA: 會考答案卡——紅色框線、橢圓劃記格；進度、作答、成績都用劃記格表現
@@ -45,7 +45,7 @@ nav a.on{background:var(--redsoft);color:var(--red);font-weight:700}
 <header class="top noprint"><div class="topin">
   <div class="brand"><h1>會考數學 刷題本</h1><p id="sub">國中教育會考 · 110–115 年歷屆試題</p></div>
   <div class="card-strip" id="strip" aria-label="最近 25 次作答"></div>
-  <nav id="nav"><a href="#practice">自由練習</a><a href="#exam">整份模擬考</a><a href="#wrong">錯題本</a><a href="#stats">我的紀錄</a><a href="../index.html" class="xl">首頁</a></nav>
+  <nav id="nav"><a href="#practice">自由練習</a><a href="#exam">整份模擬考</a><a href="#wrong">錯題本</a><a href="#stats">我的紀錄</a><a href="../index.html" class="xl">首頁</a><a href="#logout" id="who" hidden></a></nav>
 </div></header>
 
 <style>
@@ -182,6 +182,7 @@ table.vg td.hi{background:light-dark(#fff3d6,#3a2f12)}table.vg td.ok{background:
 .pk .st{flex:none;font-size:12px;color:var(--sub)}
 </style>
 
+<script src="../config.js?v=3"></script>
 <script src="data/config.js?v=2"></script>
 <script src="draw.js?v=2"></script>
 <script src="data/math.js?v=2"></script>
@@ -210,11 +211,100 @@ const tx = mk;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const isOk = (q, k) => k === q.a;
 const ansTxt = q => '(' + q.a + ')';
-const KEY = 'capm:v1', EXAM_MIN = CONFIG.examMinutes;
+const EXAM_MIN = CONFIG.examMinutes;
 let D;
-function load() { try { D = JSON.parse(localStorage.getItem(KEY)) } catch (e) { D = null } D = Object.assign({ log: [], wrong: {}, mastered: {}, exams: [], cfg: { units: [], years: [], diffs: [], count: 10, order: 'easy' } }, D || {}); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) {} strip(); }
-load(); D.cfg.diffs = D.cfg.diffs || []; delete D.cfg.old; D.cfg.units = D.cfg.units.filter(u => u < UNITS.length); D.cfg.order = D.cfg.order || 'easy';
+/* ---------- 帳號：代稱＋4 位數密碼。紀錄存在裝置，並同步到雲端 ---------- */
+const uKey = n => 'capm:u:' + n;
+const lsG = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, lsS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const hashPin = (n, p) => { let h = 5381; for (const c of n + ':' + p) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return String(h); };
+const blank = () => ({ log: [], wrong: {}, mastered: {}, exams: [], cfg: { units: [], years: [], diffs: [], count: 10, order: 'easy' } });
+const U = { name: '', pin: '', st: 'local', timer: null, retry: null };  /* st：ok 已同步、busy 同步中、err 稍後重試、local 只存在這台裝置 */
+D = blank();
+const URL_ = String(window.CLOUD_URL || '').trim();
+async function cloud(a, name, pin, data, keep) {
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000), body = JSON.stringify({ a, name, pin, data });
+  try { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: ac.signal, keepalive: !!keep && body.length < 60000 }); return await r.json(); }
+  finally { clearTimeout(to); }
+}
+/* 後端只收 log、wrong、mastered；模擬考成績用 id「x年度:分數:分鐘」的 log 夾帶 */
+const pack = (d, n = 1500) => ({ wrong: d.wrong, mastered: d.mastered, log: d.log.slice(-n).concat(d.exams.slice(-60).map(e => ({ id: `x${e.y}:${e.score}:${e.dur}`, ok: 1, t: e.t, m: 'exam' }))) });
+function mergeIn(d, x) {
+  if (!x) return;
+  const seen = new Set(d.log.map(l => l.id + '@' + l.t)), et = new Set(d.exams.map(e => e.t));
+  for (const l of x.log || []) {
+    const m = /^x(\d+):(\d+):(\d+)$/.exec(l.id);
+    if (m) { if (!et.has(l.t)) { et.add(l.t); d.exams.push({ y: +m[1], score: +m[2], dur: +m[3], t: l.t }); } }
+    else if (!seen.has(l.id + '@' + l.t)) { seen.add(l.id + '@' + l.t); d.log.push(l); }
+  }
+  d.log.sort((a, b) => a.t - b.t); d.log.splice(0, Math.max(0, d.log.length - 5000)); d.exams.sort((a, b) => a.t - b.t);
+  for (const id of new Set([...Object.keys(x.wrong || {}), ...Object.keys(x.mastered || {})])) {
+    const c = [[d.wrong[id], 1], [d.mastered[id], 0], [(x.wrong || {})[id], 1], [(x.mastered || {})[id], 0]].filter(e => e[0]).sort((a, b) => b[0].t - a[0].t)[0];
+    delete d.wrong[id]; delete d.mastered[id]; (c[1] ? d.wrong : d.mastered)[id] = c[0];
+  }
+}
+function who() {
+  const w = document.getElementById('who'); w.hidden = !U.name;
+  w.textContent = `${U.name}（登出）`; w.title = { ok: '紀錄已同步到雲端', busy: '同步中…', err: '還沒同步，會自動重試', local: '紀錄存在這台裝置' }[U.st];
+  const el = document.getElementById('syn'); if (el) el.textContent = { ok: '已同步到雲端，換手機或電腦用同一個代稱和密碼登入就看得到。', busy: '同步中…', err: '目前連不上雲端，紀錄先存在這台裝置，連上後會自動上傳。', local: '目前紀錄存在這台裝置。' }[U.st];
+}
+function save() {
+  if (!U.name) return; lsS(uKey(U.name), D); strip();
+  if (U.st !== 'local') { U.st = 'busy'; who(); clearTimeout(U.timer); U.timer = setTimeout(push, 2500); }
+}
+async function push(keep) {
+  clearTimeout(U.timer); clearTimeout(U.retry); U.timer = null; if (!U.name || U.st === 'local') return;
+  const { name, pin } = U, d = D;
+  try {
+    const r = await cloud('save', name, pin, pack(d, keep === true ? 300 : 1500), keep === true);
+    if (!r.ok) throw 0; if (U.name !== name || D !== d) return;
+    mergeIn(d, r.data); lsS(uKey(name), d); U.st = U.timer ? 'busy' : 'ok';
+  } catch (e) { if (U.name !== name || D !== d) return; U.st = 'err'; if (!U.timer) U.retry = setTimeout(push, 30000); }
+  who();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && U.timer) push(true); });
+window.addEventListener('pagehide', () => { if (U.timer) push(true); });
+/* 回傳錯誤訊息；成功時回傳空字串 */
+async function login(name, pin) {
+  let d = lsG(uKey(name)), st = 'local'; const mine = d && d.h === hashPin(name, pin);
+  if (URL_) {
+    let r = null; try { r = await cloud('login', name, pin, mine ? pack(d, 5000) : null); } catch (e) {}
+    if (r && r.ok) { st = 'ok'; if (!d) d = blank(); else if (!mine) d = Object.assign(blank(), { cfg: d.cfg }); mergeIn(d, r.data); }
+    else if (r && r.err === 'pin') return '密碼不對。如果你是第一次使用，表示這個代稱有人用了，請換一個。';
+    else if (r && r.err === 'locked') return `密碼輸錯太多次，請 ${r.wait || 10} 分鐘後再試。`;
+    else if (r && r.err === 'busy') return '現在很多人在登入，請再按一次。';
+    else if (r && r.err === 'bad') { if (d && !mine) return '密碼不對。'; }      /* 後端還沒加入會考數學：先存在這台裝置 */
+    else { if (!mine) return '連不上雲端，請檢查網路後再試一次。'; st = 'err'; }
+  } else if (d && !mine) return '密碼不對。';
+  if (!d) d = blank();
+  const old = lsG('capm:v1'); if (old) { mergeIn(d, old); (old.exams || []).forEach(e => { if (!d.exams.some(x => x.t === e.t)) d.exams.push(e); }); try { localStorage.removeItem('capm:v1'); } catch (e) {} }  /* 接回還沒有登入功能時的紀錄 */
+  d.h = hashPin(name, pin); d.cfg = Object.assign(blank().cfg, d.cfg); d.cfg.units = d.cfg.units.filter(u => u < UNITS.length);
+  D = d; Object.assign(U, { name, pin, st }); lsS(uKey(name), d); lsS('cap:last', name);
+  try { sessionStorage.setItem('cap:me', JSON.stringify([name, pin])); } catch (e) {}
+  if (st === 'err') U.retry = setTimeout(push, 30000); else if (old) save();
+  return '';
+}
+function logout() {
+  if (U.timer) push(true); clearTimeout(U.retry); clearInterval(timer); try { sessionStorage.removeItem('cap:me'); } catch (e) {}
+  Object.assign(U, { name: '', pin: '', st: 'local', timer: null }); D = blank(); S = E = null; SEL.clear(); strip(); history.replaceState(null, '', '#practice'); route();
+}
+function vLogin() {
+  draw(`<div class="box" style="max-width:440px;margin:8px auto"><h2 style="font-size:26px">登入開始刷題</h2>
+  <p class="muted" style="margin:0 0 14px">第一次使用會自動建立帳號，錯題會自動記下來。</p>
+  <label class="lb" for="lgn">代稱（自己取，不要用真實姓名）</label><input id="lgn" class="tin" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 05小明">
+  <label class="lb" for="lgp">4 位數密碼</label><input id="lgp" class="tin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="例如 1234">
+  <p id="lge" role="alert" style="color:var(--red);min-height:1.7em;margin:8px 0">　</p><button class="btn" id="lgb" style="width:100%">進入</button>
+  <p class="muted" style="margin:14px 0 0">請記住代稱和密碼，下次要輸入一樣的才看得到自己的錯題。</p></div>`);
+  const $ = s => $app.querySelector(s), n = $('#lgn'), p = $('#lgp'), b = $('#lgb'); n.value = lsG('cap:last') || ''; (n.value ? p : n).focus();
+  p.addEventListener('input', e => { if (!e.isComposing) p.value = p.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4); });
+  const go = async () => {
+    if (b.disabled) return; const name = n.value.normalize('NFKC').trim().toLowerCase().slice(0, 20), pin = p.value.normalize('NFKC').trim(), e = $('#lge');
+    if (!name) { e.textContent = '請輸入代稱'; return n.focus(); } if (!/^\d{4}$/.test(pin)) { e.textContent = '密碼要是 4 位數字'; return p.focus(); }
+    b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
+    const m = await login(name, pin); if (!m) { strip(); return route(); }
+    b.disabled = false; b.textContent = '進入'; e.textContent = m;
+  };
+  b.onclick = go; [n, p].forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) go(); });
+}
 function rec(q, ok, mode) {
   const t = Date.now(); D.log.push({ id: q.id, ok: ok ? 1 : 0, t, m: mode }); if (D.log.length > 5000) D.log.splice(0, D.log.length - 5000);
   if (!ok) { const w = D.wrong[q.id] || { n: 0 }; w.n++; w.t = t; D.wrong[q.id] = w; delete D.mastered[q.id]; }
@@ -308,12 +398,12 @@ function vPractice() {
   <div class="box"><div class="row" style="justify-content:space-between"><div><div class="muted">符合條件</div><div class="big">${P.length}<span style="font-size:18px;color:var(--sub)"> 題</span></div></div><button class="btn" id="go" ${P.length ? '' : 'disabled'}>開始練習</button></div>
   <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">挑題：這 ${P.length} 題依全國答對率由低（難）到高（易）排列，點一題直接練</summary>
   <div class="picklist">${P.slice().sort((a, b) => a.st.P - b.st.P).map(q => `<button class="pk" data-id="${q.id}">${dgTag(q.d)}<span class="qn">${q.y}-${q.n}</span><span class="t">${esc(UNITS[q.u])} · ${esc(q.t)}</span><span class="st">答對率 ${pct(q.st.P)}</span><span class="st">${qStat(q.id)}</span></button>`).join('')}</div></details></div>`);
-  const tog = (a, v) => { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); save(); vPractice(); };
+  const tog = (a, v) => { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); lsS(uKey(U.name), D); vPractice(); };
   $app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => tog(c.diffs, b.dataset.d));
   $app.querySelectorAll('[data-u]').forEach(b => b.onclick = () => tog(c.units, +b.dataset.u));
   $app.querySelectorAll('[data-y]').forEach(b => b.onclick = () => tog(c.years, +b.dataset.y));
-  $app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { c.count = +b.dataset.c; save(); vPractice(); });
-  $app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { c.order = b.dataset.o; save(); vPractice(); });
+  $app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { c.count = +b.dataset.c; lsS(uKey(U.name), D); vPractice(); });
+  $app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { c.order = b.dataset.o; lsS(uKey(U.name), D); vPractice(); });
   $app.querySelectorAll('.pk').forEach(b => b.onclick = () => { const i = P.findIndex(q => q.id === b.dataset.id); run(P.slice(i).concat(P.slice(0, i)), 'practice'); });
   $app.querySelector('#go').onclick = () => { let L = shuffle(P); if (c.count) L = L.slice(0, c.count); if (c.order === 'easy') L.sort((a, b) => b.st.P - a.st.P); run(L, 'practice'); };
 }
@@ -426,7 +516,7 @@ function vWrong() {
   upd();
 }
 function vPrint(qs) {
-  const opt = { ...POPT };
+  const opt = { ...POPT, user: U.name };
   draw(`<div class="noprint"><div class="row"><button class="btn ghost" id="bk">← 回錯題本</button><button class="btn" id="dl">下載 A4 PDF</button><button class="btn ghost" id="pr">列印</button></div><p class="muted" id="ps" role="status">共 ${qs.length} 題。題目在前${opt.solution ? '，答案與詳解在最後' : ''}。</p></div>
   <div class="pv paper">${notebookBlocks(qs, opt).map(b => `<section class="blk0 ${b.page ? 'newpage' : ''}">${b.html}</section>`).join('')}</div>`);
   window.scrollTo(0, 0); const $ = s => $app.querySelector(s), st = $('#ps');
@@ -442,22 +532,20 @@ function vStats() {
   const per = UNITS.map((u, i) => { const ls = D.log.filter(l => BY[l.id] && BY[l.id].u === i); return { u, n: ls.length, ok: ls.filter(l => l.ok).length, tot: QS.filter(q => q.u === i).length, seen: new Set(ls.map(l => l.id)).size }; }).filter(x => x.tot);
   const total = D.log.length, ok = D.log.filter(l => l.ok).length, seen = Object.keys(last).length;
   const ex = D.exams.slice().reverse().slice(0, 12);
-  draw(`<h2 style="font-size:28px">我的紀錄</h2><p class="lead">紀錄存在這台裝置的瀏覽器裡。換裝置時，用下方「匯出／匯入」搬過去。</p>
+  draw(`<h2 style="font-size:28px">我的紀錄</h2><p class="lead"><b>${esc(U.name)}</b>　<span id="syn"></span></p>
   <div class="box row" style="gap:28px"><div><div class="muted">作答次數</div><div class="big">${total}</div></div><div><div class="muted">整體正確率</div><div class="big">${total ? Math.round(ok / total * 100) : 0}%</div></div><div><div class="muted">做過的題目</div><div class="big">${seen}<span style="font-size:18px;color:var(--sub)"> / ${QS.length}</span></div></div></div>
   <div class="box"><h2>各難度正確率</h2>${['易', '中', '難'].map(d => { const ls = D.log.filter(l => BY[l.id] && BY[l.id].d === d), ok2 = ls.filter(l => l.ok).length; return `<div class="bar"><span>${dgTag(d)} <span class="muted">${new Set(ls.map(l => l.id)).size}/${QS.filter(q => q.d === d).length}</span></span><span class="tr"><i style="width:${ls.length ? Math.round(ok2 / ls.length * 100) : 0}%"></i></span><span>${ls.length ? Math.round(ok2 / ls.length * 100) + '%' : '—'}</span></div>`; }).join('')}</div>
   <div class="box"><h2>各單元正確率</h2>${per.map(p => `<div class="bar"><span>${esc(p.u)} <span class="muted">${p.seen}/${p.tot}</span></span><span class="tr"><i style="width:${p.n ? Math.round(p.ok / p.n * 100) : 0}%"></i></span><span>${p.n ? Math.round(p.ok / p.n * 100) + '%' : '—'}</span></div>`).join('')}</div>
-  <div class="box"><h2>模擬考成績</h2>${ex.length ? `<div class="scroll"><table class="qt" style="width:100%"><thead><tr><th>日期</th><th>年度</th><th>分數</th><th>用時</th></tr></thead><tbody>${ex.map(x => { const d = new Date(x.t); return `<tr><td>${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${x.y}</td><td><b>${x.score}</b></td><td>${x.dur} 分</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">還沒有考過整份試卷。</div>'}</div>
-  <div class="box"><h2>匯出／匯入紀錄</h2><p class="muted" style="margin:0 0 10px">複製下面整段文字，到另一台裝置貼上後按「匯入」。</p><textarea id="io" spellcheck="false">${esc(JSON.stringify({ log: D.log, wrong: D.wrong, mastered: D.mastered, exams: D.exams }))}</textarea>
-  <div class="row" style="margin-top:10px"><button class="btn ghost" id="cp">複製</button><button class="btn ghost" id="im">匯入</button><button class="btn ghost" id="rs" style="margin-left:auto">清除全部紀錄</button></div><p class="muted" id="msg"></p></div>`);
-  const io = $app.querySelector('#io'), msg = $app.querySelector('#msg');
-  $app.querySelector('#cp').onclick = async () => { try { await navigator.clipboard.writeText(io.value); msg.textContent = '已複製。'; } catch (e) { io.select(); msg.textContent = '請手動選取後複製。'; } };
-  $app.querySelector('#im').onclick = () => { try { const x = JSON.parse(io.value); if (!Array.isArray(x.log)) throw 0; dialog('匯入會取代目前這台裝置的紀錄，確定嗎？', '匯入', () => { Object.assign(D, { log: x.log, wrong: x.wrong || {}, mastered: x.mastered || {}, exams: x.exams || [] }); save(); vStats(); }); } catch (e) { msg.textContent = '格式不正確，請貼上完整的匯出文字。'; } };
-  $app.querySelector('#rs').onclick = () => dialog('確定清除所有作答紀錄、錯題本與成績？這個動作無法復原。', '清除', () => { D.log = []; D.wrong = {}; D.mastered = {}; D.exams = []; save(); vStats(); });
+  <div class="box"><h2>模擬考成績</h2>${ex.length ? `<div class="scroll"><table class="qt" style="width:100%"><thead><tr><th>日期</th><th>年度</th><th>分數</th><th>用時</th></tr></thead><tbody>${ex.map(x => { const d = new Date(x.t); return `<tr><td>${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${x.y}</td><td><b>${x.score}</b></td><td>${x.dur} 分</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">還沒有考過整份試卷。</div>'}</div>`);
+  who();
 }
 
 
 /* ---------- 路由 ---------- */
 function route() {
+  who(); document.querySelectorAll('#nav a[href^="#"]').forEach(a => { if (a.id !== 'who') a.hidden = !U.name; });
+  if (!U.name) return vLogin();
+  if (location.hash === '#logout') return logout();
   const h = (location.hash || '#practice').slice(1);
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
   if (E && E.live && h !== 'exam') { location.hash = 'exam'; return; }
@@ -471,8 +559,10 @@ document.getElementById('nav').addEventListener('click', e => {
   if (E && E.live && a.getAttribute('href') !== '#exam') { e.preventDefault(); dialog('考試進行中，離開會放棄本次作答。', '放棄並離開', () => { E = null; clearInterval(timer); location.hash = a.getAttribute('href').slice(1); }); return; }
   if (a.getAttribute('href') === location.hash) { e.preventDefault(); if (location.hash === '#practice' || !location.hash) S = null; if (location.hash === '#exam' && E && !E.live) E = null; route(); }
 });
-window.addEventListener('hashchange', route);
-strip(); route();
+window.addEventListener('hashchange', () => { if (U.name) route(); });
+strip();
+(async () => { let me = null; try { me = JSON.parse(sessionStorage.getItem('cap:me')); } catch (e) {}
+  if (me) { draw('<p class="muted">登入中…</p>'); await login(me[0], me[1]); strip(); } route(); })();
 }
 </script>
 <footer class="noprint" style="max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 40px"><p class="src">試題與標準答案以國中教育會考官方公告為準（臺師大心理與教育測驗研究發展中心），附圖依原卷重繪。詳解與動畫為本站自行編寫，非官方詳解。難度依全國考生答對率分級，答對率整理自官方公告「各題通過率」與「國中會考題庫統計分析系統」。</p></footer>

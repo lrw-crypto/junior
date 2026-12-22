@@ -46,7 +46,7 @@ footer{margin:36px 0 40px;font-size:14px;color:var(--sub)}
 <header><h1>會考歷屆試題刷題本</h1><p>國中教育會考 · 110–115 年 · 題目與答案以國中教育會考官方公告為準</p><div class="marks" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i class="f"></i></div></header>
 <main>
 <div class="grid">
-<a class="card" href="math/index.html"><span class="tag">選擇題</span><h2>數學</h2><p class="muted">動畫步驟詳解 · A4 錯題本</p><p class="cnt"><b id="mn">151</b> 題</p><span class="pg" data-k="capm:v1" data-n="151"></span><span class="go">開始刷題 →</span></a><div class="card soon"><span class="tag">準備中</span><h2>國文</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>英語</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>自然</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>社會</h2><p class="muted">題庫製作中</p></div>
+<a class="card" href="math/index.html"><span class="tag">選擇題</span><h2>數學</h2><p class="muted">動畫步驟詳解 · A4 錯題本</p><p class="cnt"><b id="mn">151</b> 題</p><span class="pg" data-k="capm:u:" data-n="151"></span><span class="go">開始刷題 →</span></a><div class="card soon"><span class="tag">準備中</span><h2>國文</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>英語</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>自然</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>社會</h2><p class="muted">題庫製作中</p></div>
 </div>
 </main>
 <footer>詳解與動畫為本站自行編寫，非官方詳解；難度依全國考生答對率分級。</footer>
@@ -54,8 +54,9 @@ footer{margin:36px 0 40px;font-size:14px;color:var(--sub)}
 <script>
 (() => {
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  document.querySelectorAll('.pg').forEach(el => {
-    const d = get(el.dataset.k); if (!d || !Array.isArray(d.log) || !d.log.length) return;
+  let me = ''; try { me = JSON.parse(sessionStorage.getItem('cap:me'))[0]; } catch (e) {}
+  if (me) document.querySelectorAll('.pg').forEach(el => {
+    const d = get(el.dataset.k + me); if (!d || !Array.isArray(d.log) || !d.log.length) return;
     const seen = new Set(d.log.map(l => l.id)).size, ok = d.log.filter(l => l.ok).length;
     el.textContent = `已練 ${seen} / ${el.dataset.n} 題 · 答對率 ${Math.round(ok / d.log.length * 100)}%`;
   });
