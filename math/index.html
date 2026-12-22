@@ -221,21 +221,25 @@ const blank = () => ({ log: [], wrong: {}, mastered: {}, exams: [], cfg: { units
 const U = { name: '', pin: '', st: 'local', timer: null, retry: null };  /* st：ok 已同步、busy 同步中、err 稍後重試、local 只存在這台裝置 */
 D = blank();
 const URL_ = String(window.CLOUD_URL || '').trim();
-async function cloud(a, name, pin, data, keep) {
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000), body = JSON.stringify({ a, name, pin, data });
-  try { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: ac.signal, keepalive: !!keep && body.length < 60000 }); return await r.json(); }
+async function cloud(body, keep) {
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000), txt = JSON.stringify(Object.assign({ s: 'J' }, body));
+  try { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: txt, signal: ac.signal, keepalive: !!keep && txt.length < 20000 }); return await r.json(); }
   finally { clearTimeout(to); }
 }
-/* 後端只收 log、wrong、mastered；模擬考成績用 id「x年度:分數:分鐘」的 log 夾帶 */
-const pack = (d, n = 1500) => ({ wrong: d.wrong, mastered: d.mastered, log: d.log.slice(-n).concat(d.exams.slice(-60).map(e => ({ id: `x${e.y}:${e.score}:${e.dur}`, ok: 1, t: e.t, m: 'exam' }))) });
+/* 先確認後端認得會考數學（subs 含 J）才送帳號，否則舊版後端會把學生寫進「數學B」。回傳 true／false，連不上時為 null */
+let CHK = null;
+const hasJ = t => String((t && t.subs) || '').includes('J');
+const check = () => CHK = CHK || cloud({ a: 'board', wk: '' }).then(hasJ, () => { CHK = null; return null; });
+/* 作答紀錄壓成一行文字，格式和 116math 相同（時間精確到秒） */
+const encLog = log => log.slice(-1800).map(l => `${l.id}|${l.ok ? 1 : 0}|${Math.round(l.t / 1000).toString(36)}|${(l.m || 'p')[0]}`).join(',');
+const decLog = s => String(s || '').split(',').filter(Boolean).map(x => { const [id, ok, t, m] = x.split('|'); return { id, ok: +ok, t: parseInt(t, 36) * 1000, m: { w: 'wrong', e: 'exam' }[m] || 'practice' }; });
+const pack = d => { const w = new Date(); w.setHours(0, 0, 0, 0); w.setDate(w.getDate() - (w.getDay() + 6) % 7); const L = d.log.filter(l => l.t >= w.getTime());
+  return { log: encLog(d.log), wrong: d.wrong, mastered: d.mastered, exams: d.exams.slice(-60), totN: d.log.length, totOK: d.log.filter(l => l.ok).length, wk: `${w.getFullYear()}-${String(w.getMonth() + 1).padStart(2, '0')}-${String(w.getDate()).padStart(2, '0')}`, wN: L.length, wOK: L.filter(l => l.ok).length }; };
 function mergeIn(d, x) {
   if (!x) return;
-  const seen = new Set(d.log.map(l => l.id + '@' + l.t)), et = new Set(d.exams.map(e => e.t));
-  for (const l of x.log || []) {
-    const m = /^x(\d+):(\d+):(\d+)$/.exec(l.id);
-    if (m) { if (!et.has(l.t)) { et.add(l.t); d.exams.push({ y: +m[1], score: +m[2], dur: +m[3], t: l.t }); } }
-    else if (!seen.has(l.id + '@' + l.t)) { seen.add(l.id + '@' + l.t); d.log.push(l); }
-  }
+  const k = l => l.id + '@' + Math.round(l.t / 1000), seen = new Set(d.log.map(k)), et = new Set(d.exams.map(e => e.t));
+  for (const l of Array.isArray(x.log) ? x.log : decLog(x.log)) if (!seen.has(k(l))) { seen.add(k(l)); d.log.push(l); }
+  for (const e of x.exams || []) if (!et.has(e.t)) { et.add(e.t); d.exams.push(e); }
   d.log.sort((a, b) => a.t - b.t); d.log.splice(0, Math.max(0, d.log.length - 5000)); d.exams.sort((a, b) => a.t - b.t);
   for (const id of new Set([...Object.keys(x.wrong || {}), ...Object.keys(x.mastered || {})])) {
     const c = [[d.wrong[id], 1], [d.mastered[id], 0], [(x.wrong || {})[id], 1], [(x.mastered || {})[id], 0]].filter(e => e[0]).sort((a, b) => b[0].t - a[0].t)[0];
@@ -255,9 +259,8 @@ async function push(keep) {
   clearTimeout(U.timer); clearTimeout(U.retry); U.timer = null; if (!U.name || U.st === 'local') return;
   const { name, pin } = U, d = D;
   try {
-    const r = await cloud('save', name, pin, pack(d, keep === true ? 300 : 1500), keep === true);
-    if (!r.ok) throw 0; if (U.name !== name || D !== d) return;
-    mergeIn(d, r.data); lsS(uKey(name), d); U.st = U.timer ? 'busy' : 'ok';
+    const r = await cloud({ a: 'save', name, pin, data: pack(d) }, keep === true);
+    if (!r.ok) throw 0; if (U.name !== name || D !== d) return; U.st = U.timer ? 'busy' : 'ok';
   } catch (e) { if (U.name !== name || D !== d) return; U.st = 'err'; if (!U.timer) U.retry = setTimeout(push, 30000); }
   who();
 }
@@ -267,20 +270,21 @@ window.addEventListener('pagehide', () => { if (U.timer) push(true); });
 async function login(name, pin) {
   let d = lsG(uKey(name)), st = 'local'; const mine = d && d.h === hashPin(name, pin);
   if (URL_) {
-    let r = null; try { r = await cloud('login', name, pin, mine ? pack(d, 5000) : null); } catch (e) {}
+    let r = null; const sup = await check();
+    if (sup === false) r = { err: 'bad' }; else if (sup) try { r = await cloud({ a: 'login', name, pin, data: mine ? pack(d) : null }); } catch (e) {}
     if (r && r.ok) { st = 'ok'; if (!d) d = blank(); else if (!mine) d = Object.assign(blank(), { cfg: d.cfg }); mergeIn(d, r.data); }
     else if (r && r.err === 'pin') return '密碼不對。如果你是第一次使用，表示這個代稱有人用了，請換一個。';
     else if (r && r.err === 'locked') return `密碼輸錯太多次，請 ${r.wait || 10} 分鐘後再試。`;
     else if (r && r.err === 'busy') return '現在很多人在登入，請再按一次。';
-    else if (r && r.err === 'bad') { if (d && !mine) return '密碼不對。'; }      /* 後端還沒加入會考數學：先存在這台裝置 */
+    else if (r && r.err === 'bad') { if (d && !mine) return '密碼不對。'; }      /* 後端還沒支援會考數學：先存在這台裝置 */
     else { if (!mine) return '連不上雲端，請檢查網路後再試一次。'; st = 'err'; }
   } else if (d && !mine) return '密碼不對。';
   if (!d) d = blank();
-  const old = lsG('capm:v1'); if (old) { mergeIn(d, old); (old.exams || []).forEach(e => { if (!d.exams.some(x => x.t === e.t)) d.exams.push(e); }); try { localStorage.removeItem('capm:v1'); } catch (e) {} }  /* 接回還沒有登入功能時的紀錄 */
+  const old = lsG('capm:v1'); if (old) { mergeIn(d, old); try { localStorage.removeItem('capm:v1'); } catch (e) {} }  /* 接回還沒有登入功能時的紀錄 */
   d.h = hashPin(name, pin); d.cfg = Object.assign(blank().cfg, d.cfg); d.cfg.units = d.cfg.units.filter(u => u < UNITS.length);
   D = d; Object.assign(U, { name, pin, st }); lsS(uKey(name), d); lsS('cap:last', name);
   try { sessionStorage.setItem('cap:me', JSON.stringify([name, pin])); } catch (e) {}
-  if (st === 'err') U.retry = setTimeout(push, 30000); else if (old) save();
+  if (st === 'err') U.retry = setTimeout(push, 30000); else if (st === 'ok' && d.log.length) save();
   return '';
 }
 function logout() {
@@ -288,6 +292,7 @@ function logout() {
   Object.assign(U, { name: '', pin: '', st: 'local', timer: null }); D = blank(); S = E = null; SEL.clear(); strip(); history.replaceState(null, '', '#practice'); route();
 }
 function vLogin() {
+  if (URL_) check();
   draw(`<div class="box" style="max-width:440px;margin:8px auto"><h2 style="font-size:26px">登入開始刷題</h2>
   <p class="muted" style="margin:0 0 14px">第一次使用會自動建立帳號，錯題會自動記下來。</p>
   <label class="lb" for="lgn">代稱（自己取，不要用真實姓名）</label><input id="lgn" class="tin" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 05小明">
