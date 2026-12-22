@@ -21,10 +21,58 @@
   };
   const bindLv = redraw => app.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; redraw(); });
 
+  const complete = y => QUESTIONS.filter(q => q.y === +y).length === RATES[y].length;
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function status() {
+    const days = Math.ceil((new Date(CONFIG.examDate + 'T00:00:00+08:00') - Date.now()) / 864e5), ids = Object.keys(store.done).filter(k => byId[k]), ok = ids.filter(k => store.done[k] === 1).length;
+    return `<div class="status">${days > 0 ? `<span>距離 116 會考 <b>${days}</b> 天</span>` : ''}<span>已練習 <b>${ids.length}</b> / ${QUESTIONS.length} 題</span><span>答對 <b>${ok}</b> 題</span><progress max="${QUESTIONS.length}" value="${ids.length}" aria-label="練習進度"></progress></div>`;
+  }
+
+  // 模擬考：計時、交卷前不顯示對錯
+  let exam = null;
+  function examView() {
+    if (exam && !exam.end) return paper();
+    if (exam) return report();
+    app.innerHTML = `<h1>模擬考</h1><p>選一個年度，${CONFIG.examMinutes} 分鐘寫完 25 題選擇題。交卷後才會看到答案。</p>
+      <div class="row">${Object.keys(RATES).reverse().map(y => `<button class="pri" data-y="${y}" ${complete(y) ? '' : 'disabled'}>${y} 年${complete(y) ? '' : '（題目準備中）'}</button>`).join('')}</div>`;
+    app.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { exam = { y: +b.dataset.y, i: 0, a: {}, start: Date.now(), qs: QUESTIONS.filter(q => q.y === +b.dataset.y) }; paper(); });
+  }
+  function paper() {
+    clearTimeout(timer);
+    const q = exam.qs[exam.i], left = () => Math.max(0, CONFIG.examMinutes * 60 - Math.floor((Date.now() - exam.start) / 1000)), n = Object.keys(exam.a).length;
+    app.innerHTML = `<div class="row"><b>${exam.y} 年模擬考</b><span class="tag clock" id="clock" role="timer"></span><span class="mute">已作答 ${n} / ${exam.qs.length}</span></div>
+      <section class="card"><b>第 ${q.n} 題</b>${q.passage ? `<div class="passage">${mk(q.passage)}</div>` : ''}<div class="stem">${mk(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}
+      <div class="opts">${q.opts.map((o, k) => `<button class="opt ${exam.a[q.id] === k ? 'sel' : ''}" aria-pressed="${exam.a[q.id] === k}" data-k="${k}">(${L[k]}) ${mk(o)}</button>`).join('')}</div></section>
+      <div class="row"><button id="p" ${exam.i ? '' : 'disabled'}>← 上一題</button><button id="n" ${exam.i < exam.qs.length - 1 ? '' : 'disabled'}>下一題 →</button><button id="hand" class="pri">交卷</button><span id="ask" role="status"></span></div>
+      <div class="grid">${exam.qs.map((x, i) => `<button class="cell ${x.id in exam.a ? 'did' : ''}" data-i="${i}" ${i === exam.i ? 'aria-current="true"' : ''} aria-label="第 ${x.n} 題${x.id in exam.a ? '，已作答' : ''}"><b>${x.n}</b></button>`).join('')}</div>`;
+    const jump = i => { exam.i = i; paper(); scrollTo(0, 0); };
+    app.querySelectorAll('.opt').forEach(b => b.onclick = () => { exam.a[q.id] = +b.dataset.k; const y = scrollY; paper(); scrollTo(0, y); });
+    app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => jump(+b.dataset.i));
+    document.getElementById('p').onclick = () => jump(exam.i - 1); document.getElementById('n').onclick = () => jump(exam.i + 1);
+    let sure = false;
+    document.getElementById('hand').onclick = e => { if (n < exam.qs.length && !sure) { sure = true; e.target.textContent = '確定交卷'; document.getElementById('ask').textContent = `還有 ${exam.qs.length - n} 題沒寫。`; return; } finish(); };
+    const tick = () => { const s = left(); if (!s) return finish(); document.getElementById('clock').textContent = `剩 ${mmss(s)}`; timer = setTimeout(tick, 1000); }; tick();
+  }
+  function finish() {
+    clearTimeout(timer); exam.end = Date.now();
+    exam.qs.forEach(q => { const ok = exam.a[q.id] === q.ans; if (q.id in exam.a) store.done[q.id] = ok ? 1 : 0; if (!ok) store.wrong[q.id] = Date.now(); });
+    save(); report(); scrollTo(0, 0);
+  }
+  function report() {
+    const ok = exam.qs.filter(q => exam.a[q.id] === q.ans), sec = Math.min(CONFIG.examMinutes * 60, Math.round((exam.end - exam.start) / 1000)), bad = exam.qs.filter(q => !ok.includes(q));
+    list = exam.qs;
+    app.innerHTML = `<h1>答對 ${ok.length} / ${exam.qs.length} 題</h1><p>花了 ${mmss(sec)}。${bad.length ? `答錯和沒寫的 ${bad.length} 題已放進錯題區。` : '全部答對！'}</p>
+      <h2>各難度表現</h2><div class="row">${[['easy', '易'], ['mid', '中'], ['hard', '難']].map(([k, n]) => { const a = exam.qs.filter(q => q.level.k === k); return `<span class="tag ${k}">${n} ${a.filter(q => ok.includes(q)).length} / ${a.length}</span>`; }).join('')}</div>
+      ${bad.length ? `<h2>先補強這些單元</h2><p>${[...new Set(bad.map(q => q.unit))].join('、')}</p>` : ''}
+      <h2>點題號看詳解</h2><div class="grid">${exam.qs.map(q => `<a class="cell ${q.level.c} ${ok.includes(q) ? 'ok' : 'ng'}" href="#/q/${q.id}"><b>${q.n}</b><small>${q.id in exam.a ? L[exam.a[q.id]] : '沒寫'}${ok.includes(q) ? ' ✓' : ` → ${L[q.ans]}`}</small></a>`).join('')}</div>
+      <div class="row"><button id="again">再考一次</button><a class="btn pri" href="#/wrong">去錯題區</a></div>`;
+    document.getElementById('again').onclick = () => { exam = null; examView(); };
+  }
+
   function yearView() {
     const nums = RATES[year].map((r, i) => i + 1).filter(n => lv === 'all' || level(RATES[year][n - 1]).k === lv);
     list = nums.map(n => byId[`${year}-${n}`]).filter(Boolean);
-    app.innerHTML = `<h1>選一個年度開始練習</h1>
+    app.innerHTML = `${status()}<h1>選一個年度開始練習</h1>
       <div class="row" role="group" aria-label="年度">${Object.keys(RATES).reverse().map(y => `<button class="chip" data-y="${y}" aria-pressed="${+y === year}">${y} 年</button>`).join('')}</div>${filterRow()}
       <h2>${year} 年選擇題</h2><p class="mute">題號下面是難度和全國答對率。實線框可以練習（目前 ${list.length} 題），虛線框的題目還沒匯入。</p>
       <div class="grid">${nums.map(n => cell(year, n)).join('') || '這個難度沒有題目。'}</div>
@@ -111,7 +159,7 @@
     const [, v, id] = (location.hash || '#/year').split('/');
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
     if (v !== 'wrong') picked = null;
-    if (v === 'q') quizView(id); else if (v === 'unit') unitView(); else if (v === 'wrong') wrongView(); else yearView();
+    if (v === 'q') quizView(id); else if (v === 'unit') unitView(); else if (v === 'wrong') wrongView(); else if (v === 'exam') examView(); else yearView();
     badge(); scrollTo(0, 0);
   }
   addEventListener('hashchange', route); route();

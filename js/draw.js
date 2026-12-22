@@ -2,7 +2,9 @@
 (function () {
   const C = { ink:'#1d2b4f', blue:'#2563c9', red:'#d6453d', green:'#1f8a5b', soft:'#dce8fb', pink:'#fbe0dc', mint:'#d8f0e3', grey:'#8a94ab' };
   const st = (d, more='') => `style="animation-delay:${d||0}s;${more}"`;
-  const T = (x, y, s, o={}) => `<text class="${o.c||'in'}" ${st(o.d, o.v||'')} x="${x}" y="${y}" font-size="${o.s||30}" font-weight="${o.w||700}" fill="${o.f||C.ink}" text-anchor="${o.a||'middle'}" font-family="'Noto Sans TC','Noto Sans CJK TC','PingFang TC','Microsoft JhengHei',sans-serif">${s}</text>`;
+  // 文字裡的上標數字（²、⁷、¹⁰）換成大小一致的上標
+  const sup = (s, z) => String(s).replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)([^⁰¹²³⁴⁵⁶⁷⁸⁹]*)/g, (m, a, b) => `<tspan dy="${-.36*z}" font-size="${.62*z}">${[...a].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')}</tspan>${b ? `<tspan dy="${.36*z}">${b}</tspan>` : ''}`);
+  const T = (x, y, s, o={}) => `<text class="${o.c||'in'}" ${st(o.d, o.v||'')} x="${x}" y="${y}" font-size="${o.s||30}" font-weight="${o.w||700}" fill="${o.f||C.ink}" text-anchor="${o.a||'middle'}" font-family="'Noto Sans TC','Noto Sans CJK TC','PingFang TC','Microsoft JhengHei',sans-serif">${sup(s, o.s||30)}</text>`;
   const R = (x, y, w, h, o={}) => `<rect class="${o.c||'in'}" ${st(o.d, o.v||'')} x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??6}" fill="${o.f||C.soft}" stroke="${o.k||C.blue}" stroke-width="${o.w??2}"/>`;
   const L = (x1, y1, x2, y2, o={}) => `<line class="${o.c||'draw'}"${o.dash?'':' pathLength="1"'} ${st(o.d)} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.k||C.ink}" stroke-width="${o.w||3}" stroke-linecap="round"${o.dash?` stroke-dasharray="${o.dash}"`:""}/>`;
   const P = (path, o={}) => `<path class="${o.c||'draw'}" pathLength="1" ${st(o.d)} d="${path}" fill="none" stroke="${o.k||C.ink}" stroke-width="${o.w||3}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -27,9 +29,10 @@
 
   // 題目文字的簡單記號：{f:3,7} 分數、{r:15} 根號、^{3} 次方、**重點**
   window.mk = s => String(s)
-    .replace(/\{f:([^,{}]+),([^{}]+)\}/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
+    
     .replace(/\{r:([^{}]+)\}/g, '<span class="root"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 24" width="12" height="24"><path d="M1 14 L4 12 L7 22 L11 1 L12 1" fill="none" stroke="#1d2b4f" stroke-width="1.8"/></svg><span>$1</span></span>')
     .replace(/\{s:([^{}]+)\}/g, '<span class="seg">$1</span>').replace(/\{a:([^{}]+)\}/g, '<span class="seg arc">$1</span>')
     .replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+    .replace(/\{f:([^,{}]+),([^{}]+)\}/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
     .replace(/\*\*(.+?)\*\*/g, '<b class="key">$1</b>');
 })();
