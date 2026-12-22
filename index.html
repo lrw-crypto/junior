@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>會考歷屆試題刷題本</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--paper:light-dark(#ffffff,#1a1d21);--ink:light-dark(#1b1d22,#ece9e4);--sub:light-dark(#5d6169,#a4a7ad);--line:light-dark(#e3e1dc,#2e3238);--red:light-dark(#c8243a,#ff7085);--redsoft:light-dark(#fbe9ec,#3a1b22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+h1,h2{font-family:"Noto Serif TC",serif;line-height:1.15;margin:0}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px)}
+header{border-bottom:2px solid var(--red);padding:36px 0 22px;margin-bottom:28px}
+header h1{font-size:clamp(30px,5vw,44px)}
+header p{margin:8px 0 0;color:var(--sub)}
+.marks{display:flex;gap:6px;margin-top:18px}.marks i{width:22px;height:12px;border:1.5px solid var(--red);border-radius:50%}.marks i.f{background:var(--red)}
+.muted{color:var(--sub)}
+.card.soon{opacity:.6;cursor:default}.card.soon:hover{border-color:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;gap:6px;text-decoration:none;border:1.5px solid var(--line);border-radius:16px;padding:22px 22px 18px;background:var(--paper);text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s}
+.card:hover,.card[aria-expanded=true]{border-color:var(--red)}
+.card h2{font-size:34px}
+.card p{margin:0}
+.tag{align-self:flex-start;font-size:13px;color:var(--red);background:var(--redsoft);border-radius:999px;padding:1px 10px;font-weight:700}
+.cnt b{font-size:22px}
+.go{margin-top:auto;padding-top:8px;color:var(--red);font-weight:700}
+.pg{font-size:14px;color:var(--sub)}.pg:empty{display:none}
+#vers{grid-column:1/-1;border:1.5px solid var(--red);border-radius:16px;padding:8px 8px;background:var(--paper)}
+#vers[hidden]{display:none}
+@media(min-width:821px){#vers{order:10}}
+.ver{display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:center;text-decoration:none;padding:12px 14px;border-radius:12px}
+.ver:hover{background:var(--redsoft)}
+.ver .vt{display:flex;flex-direction:column}.ver .vt b{font-family:"Noto Serif TC",serif;font-size:22px}
+.ver.last{background:var(--redsoft)}
+@media(max-width:600px){.ver{grid-template-columns:1fr}.ver .vg{font-size:14px}}
+footer{margin:36px 0 40px;font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>會考歷屆試題刷題本</h1><p>國中教育會考 · 110–115 年 · 題目與答案以國中教育會考官方公告為準</p><div class="marks" aria-hidden="true"><i class="f"></i><i></i><i class="f"></i><i></i><i></i><i class="f"></i></div></header>
+<main>
+<div class="grid">
+<a class="card" href="math/index.html"><span class="tag">選擇題</span><h2>數學</h2><p class="muted">動畫步驟詳解 · A4 錯題本</p><p class="cnt"><b id="mn">151</b> 題</p><span class="pg" data-k="capm:v1" data-n="151"></span><span class="go">開始刷題 →</span></a><div class="card soon"><span class="tag">準備中</span><h2>國文</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>英語</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>自然</h2><p class="muted">題庫製作中</p></div><div class="card soon"><span class="tag">準備中</span><h2>社會</h2><p class="muted">題庫製作中</p></div>
+</div>
+</main>
+<footer>詳解與動畫為本站自行編寫，非官方詳解；難度依全國考生答對率分級。</footer>
+</div>
+<script>
+(() => {
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  document.querySelectorAll('.pg').forEach(el => {
+    const d = get(el.dataset.k); if (!d || !Array.isArray(d.log) || !d.log.length) return;
+    const seen = new Set(d.log.map(l => l.id)).size, ok = d.log.filter(l => l.ok).length;
+    el.textContent = `已練 ${seen} / ${el.dataset.n} 題 · 答對率 ${Math.round(ok / d.log.length * 100)}%`;
+  });
+})();
+</script>
+</body>
+</html>
