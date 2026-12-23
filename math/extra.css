@@ -14,8 +14,8 @@
 sup{line-height:0;font-size:.68em}
 .seg{display:inline-block;line-height:1.15;border-top:2px solid currentColor}.arc{border-radius:50%/6px 6px 0 0}
 .tb{border-collapse:collapse;margin:8px auto;font-size:16px;line-height:1.5;background:#fff;color:#1d2b4f}.tb th,.tb td{border:1px solid #1d2b4f;padding:3px 12px;text-align:center}
-.bx{border:1px solid currentColor;padding:2px 12px;display:inline-block;margin:4px 0}.stem,.psgb,.fig{overflow-x:auto}
-@media(max-width:600px){.tb{font-size:14px}.tb th,.tb td{padding:3px 6px}.q{padding:16px 14px}}
+.tb caption{padding-bottom:4px}.stem .frac{margin:4px .15em}.bx{border:1px solid currentColor;padding:2px 12px;display:inline-block;margin:4px 0}.stem,.psgb,.fig{overflow-x:auto}
+@media(max-width:600px){.tb{font-size:14px}.tb th,.tb td{padding:3px 6px}.tb.sm{font-size:13px}.tb.sm th,.tb.sm td{padding:3px 2px}.q{padding:16px 14px}}
 /* 動畫：只寫起點，終點就是原本的位置 */
 @keyframes in{from{opacity:0;transform:translateY(12px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.12)}}
@@ -25,7 +25,8 @@ sup{line-height:0;font-size:.68em}
 .in{animation:in .5s both}.pop{animation:pop .5s both;transform-box:fill-box;transform-origin:center}
 .fade{animation:fade .8s both}.draw{stroke-dasharray:1;animation:draw .6s both}.mv{animation:mv 1.2s ease-in-out both;transform-box:fill-box;transform-origin:center}
 /* A4 錯題本：預覽、列印、PDF */
-.paper{background:#fff;color:#111;color-scheme:light;font-size:17px;line-height:1.8}.pv{border-radius:8px;padding:18px 22px;border:1px solid var(--line)}.offscreen{position:absolute;left:-9999px;top:0;width:680px}
+/* text-spacing-trim：不讓瀏覽器擠壓連在一起的標點，不然轉成 PDF 時「會疊到後面的字 */
+.paper{background:#fff;color:#111;color-scheme:light;font-size:17px;line-height:1.8;text-spacing-trim:space-all}.pv{border-radius:8px;padding:18px 22px;border:1px solid var(--line)}.offscreen{position:absolute;left:-9999px;top:0;width:680px}
 .paper .blk0{padding:10px 0 14px;background:#fff;break-inside:avoid}.paper .stem{font-size:19px;margin:4px 0;line-height:1.9;overflow:visible}.paper .po{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;font-size:18px}
 .paper .hd{font-weight:700;border-top:2px solid #c8243a;padding-top:8px}.paper .space{height:108px;border:1px dashed #aab3c7;margin-top:10px;color:#6b7590;font-size:13px;padding:2px 8px}
 .paper h1{font-size:25px;color:#111;margin:0 0 4px}.paper .sol{line-height:2}.paper .key{color:#b3261e}

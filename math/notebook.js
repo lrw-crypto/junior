@@ -21,8 +21,10 @@ window.makeNotebook = async function (qs, opt, progress) {
       holder.innerHTML = `<div class="blk0">${b.html}</div>`;
       const c = await html2canvas(holder.firstChild, { scale: 2, backgroundColor: '#ffffff', logging: false });
       let h = c.height * W / c.width, w = W;
-      if (h > MAX - TOP) { w = W * (MAX - TOP) / h; h = MAX - TOP; }
-      if (y > TOP && (y + h > MAX || b.page)) { pdf.addPage(); y = TOP; }
+      const fit = m => { w *= m / h; h = m; };
+      if (h > MAX - TOP) fit(MAX - TOP);
+      // 剩下的空間差一點點就放得下（縮小不到 15%）時縮小放進去，不然換頁
+      if (y > TOP) { const left = MAX - y; if (b.page || h * .85 > left) { pdf.addPage(); y = TOP; } else if (h > left) fit(left); }
       pdf.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', X, y, w, h); y += h;
     }
   } finally { holder.remove(); }
