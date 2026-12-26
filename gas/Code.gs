@@ -11,6 +11,7 @@
  * 帳號（暱稱＋密碼）各科共用，存在「數學B」工作表；
  * 數學B 的作答紀錄也在「數學B」，數學C、數學A 的作答紀錄分別在「數學C」「數學A」工作表。
  * 會考數學（代碼 "J"，junior 網站）的帳號與紀錄都在「會考數學」工作表，和統測的帳號分開。
+ * 會考英語（代碼 "E"）和會考數學共用帳號，作答紀錄在「會考英語」工作表。
  * 工作表的標題列、時間都以繁體中文、台灣時間呈現；程式依欄位位置讀寫，不依標題文字。
  */
 const SHEET = '數學B', OLD_SHEET = 'students';
@@ -18,9 +19,11 @@ const COLS = ['name', 'salt', 'hash', 'fails', 'lockUntil', 'created', 'updated'
 const C = Object.fromEntries(COLS.map((c, i) => [c, i + 1]));
 const MAX_CELL = 49000;
 const DCOLS = ['updated', 'totN', 'totOK', 'wk', 'wN', 'wOK', 'log', 'extra'];
-const SUBJ_SHEET = { C: '數學C', A: '數學A' }, OLD_SUBJ_SHEET = { C: 'students_C' };
+const SUBJ_SHEET = { C: '數學C', A: '數學A', E: '會考英語' }, OLD_SUBJ_SHEET = { C: 'students_C' };
 /** 有自己帳號的科目：帳號和作答紀錄放在同一張工作表（欄位和「數學B」相同） */
 const OWN_SHEET = { B: SHEET, J: '會考數學' };
+/** 帳號借用別科的科目：會考英語用會考數學的帳號 */
+const ACC = { E: 'J' };
 /** 標題列（繁體中文） */
 const LABEL = { name: '暱稱', salt: '鹽值（系統用）', hash: '密碼雜湊（系統用）', fails: '密碼連續錯誤次數', lockUntil: '鎖定到', created: '建立時間',
   updated: '最後作答時間', totN: '總題數', totOK: '總答對題數', wk: '本週（週一日期）', wN: '本週題數', wOK: '本週答對題數',
@@ -70,8 +73,9 @@ function doPost(e) {
 
 function out(o) { o.v = 2; o.subs = 'B' + Object.keys(SUBJ_SHEET).join('') + 'J'; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
+/** 某科目的帳號在哪一張工作表 */
 function sheet(code) {
-  return code === 'J' ? getSheet(OWN_SHEET.J, null, COLS) : getSheet(SHEET, OLD_SHEET, COLS);
+  return (ACC[code] || code) === 'J' ? getSheet(OWN_SHEET.J, null, COLS) : getSheet(SHEET, OLD_SHEET, COLS);
 }
 
 /** 某科目的作答紀錄放在哪裡：數學B 與帳號同一列；其他科目在各自的工作表，以暱稱對應 */
