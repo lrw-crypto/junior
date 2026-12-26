@@ -36,14 +36,20 @@ const syn = window.speechSynthesis; let voice = null;
 const pickV = () => { if (!syn) return; const v = syn.getVoices().filter(x => /^en/i.test(x.lang)), us = v.filter(x => /US/i.test(x.lang)); voice = us.find(x => /Google US|Samantha|Aria|Jenny|Ava|Allison/i.test(x.name)) || us[0] || v[0] || null; };
 if (syn) { pickV(); try { syn.addEventListener('voiceschanged', pickV); } catch (e) { syn.onvoiceschanged = pickV; } }
 const canSay = () => !!syn;
-function say(t, rate = 1) { stopAu(); if (!syn) return; try { syn.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/’/g, "'").replace(/_+|\{\d+\}/g, ' ')); u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = .92 * rate; syn.speak(u); } catch (e) {} }
+/* 長的段落分成幾小段念，有些瀏覽器一次念太長會中途停掉 */
+const chunk = t => { const out = []; for (const p of t.match(/[^.!?]+[.!?]*["”’)]*\s*/g) || [t]) { const n = out.length - 1; if (n >= 0 && (out[n] + p).length < 170) out[n] += p; else out.push(p); } return out; };
+function say(t, rate = 1) {
+  stopAu(); if (!syn) return; const s = String(t).replace(/’/g, "'").replace(/_+|\{\d+\}/g, ' ');
+  const go = () => { try { for (const p of chunk(s)) { const u = new SpeechSynthesisUtterance(p); u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = .92 * rate; syn.speak(u); } } catch (e) {} };
+  try { if (syn.speaking || syn.pending) { syn.cancel(); setTimeout(go, 60); } else go(); } catch (e) {}
+}
 
 /* ---------- 音檔 ---------- */
 const AU = new Audio(); AU.preload = 'none'; let seg = null, raf = 0;
-const stopAu = () => { seg = null; try { AU.pause(); } catch (e) {} cancelAnimationFrame(raf); };
+const stopAu = () => { const o = seg; seg = null; try { AU.pause(); } catch (e) {} cancelAnimationFrame(raf); if (o && o.done) o.done(); };
 /* 播放某一段：t0～t1 秒；tick 每一格回報目前秒數，done 播完或中斷時呼叫 */
 function playSeg(src, { t0 = 0, t1 = 0, rate = 1, tick, done, fail } = {}) {
-  const old = seg; stopAu(); if (old && old.done) old.done(); if (syn) syn.cancel();
+  stopAu(); if (syn) syn.cancel();
   const me = seg = { done };
   const url = new URL(src, location.href).href, go = () => {
     if (seg !== me) return; AU.playbackRate = rate; AU.preservesPitch = AU.webkitPreservesPitch = true;

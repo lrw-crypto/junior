@@ -164,7 +164,7 @@ function expHtml(q, pick) {
   const i = 'ABCD'.indexOf(pick), wrong = i >= 0 && !isOk(q, pick), n = (q.opts || q.oz).length;
   return `<div class="exp">
   ${wrong ? `<div class="pit" style="margin-top:0"><b>你選 (${pick})${q.pic ? '' : ` <span class="e">${en(q.opts[i])}</span>（${esc(q.oz[i])}）`}：</b>${zh(q.why[i])}</div>` : ''}
-  <section><h3>圖解（一步一步看）</h3><div class="vis" id="vis"><div class="vcap" aria-live="polite"></div><div class="vfig"></div><div class="vctl"><button data-v="re">⟲ 重看這步</button><button data-v="pv">上一步</button><button class="pl" data-v="pl">▶ 自動播放</button><button data-v="nx">下一步</button><span class="vst"></span></div></div></section>
+  <section><h3>圖解（一步一步看）</h3><div class="vis" id="vis"><div class="vcap" aria-live="polite"></div><div class="vfig"></div><div class="vctl"><button data-v="re">⟲ 重看</button><button class="pl" data-v="pl">▶ 自動</button><button data-v="pv">上一步</button><button data-v="nx">下一步</button><span class="vst"></span></div></div></section>
   ${q.s === 'L' ? `<section><h3>聽力原文＋中文 <small class="muted">（點 ▶ 只聽那一句）</small></h3><div id="scr">${ENG.trHtml(q).replace(/(data-l="(\d+)">)/g, '$1<button class="lp" data-seg="$2" aria-label="聽這句">▶</button>')}</div></section>`
     : q.q ? `<section><h3>翻譯</h3><div class="qbox"><p class="e">${dlg(en(q.ch ? ENG.full(q) : q.q))}</p><p class="z">${q.zh ? dlg(ENG.zhFill(q.zh)) : esc(q.qz)}</p>${q.ch ? ENG.sayBtn(ENG.full(q), q.au ? q.id : '') : ''}</div></section>` : ''}
   <section><h3>每個選項為什麼對、為什麼錯</h3><div class="whys">${q.oz.map((z, k) => `<div class="${k === q.ans ? 'y' : 'n'}"><span class="mk">${k === q.ans ? '✔' : '✘'}</span><div><b>(${'ABCD'[k]}) ${q.pic ? '' : `<span class="e">${en(q.opts[k])}</span>`}</b> <i>${zh(z)}</i><p>${zh(q.why[k])}</p></div></div>`).join('')}</div></section>
@@ -183,7 +183,7 @@ function initVis(q) {
   const box = document.getElementById('vis'); if (!box) return;
   const ST = ENG.steps(q), n = ST.length, $ = s => box.querySelector(s); VP = { k: 0, t: null };
   const show = k => { VP.k = Math.max(0, Math.min(n - 1, k)); const s = ST[VP.k]; $('.vfig').innerHTML = s.g; $('.vcap').innerHTML = `<b><span class="sno">${VP.k + 1}</span>${s.t}</b><p>${s.h}</p>`; $('.vst').innerHTML = ST.map((_, i) => `<i class="${i === VP.k ? 'on' : ''}"></i>`).join(''); $('[data-v=pv]').disabled = !VP.k; $('[data-v=nx]').disabled = VP.k === n - 1; };
-  const stop = () => { clearTimeout(VP.t); VP.t = null; $('.pl').textContent = '▶ 自動播放'; };
+  const stop = () => { clearTimeout(VP.t); VP.t = null; $('.pl').textContent = '▶ 自動'; };
   const next = () => { VP.t = setTimeout(() => { if (VP.k >= n - 1) return stop(); show(VP.k + 1); next(); }, 9000); };
   const play = () => { if (VP.t) return stop(); $('.pl').textContent = '⏸ 暫停'; show(VP.k >= n - 1 ? 0 : VP.k); next(); };
   $('.vctl').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const a = b.dataset.v; if (a === 'pl') return play(); stop(); show(VP.k + ({ re: 0, pv: -1, nx: 1 })[a]); };

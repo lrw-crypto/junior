@@ -259,3 +259,6 @@ mark.ans{background:var(--oksoft);color:var(--ok);font-weight:700;border-radius:
 .stem .e,.qbox .e{white-space:pre-line}
 .tb th,.tb td{overflow-wrap:normal;word-break:normal}
 @media(max-width:600px){#hop{padding:8px 12px;font-size:14px;opacity:.92}.tb{font-size:15px}.tb th,.tb td{padding:4px 7px}}
+/* 圖解按鈕：「下一步」最常按，做成最明顯的；手機上四顆排成一排，圓點在下面 */
+.vctl button.pl{border-color:var(--line);color:inherit;font-weight:400}.vctl button[data-v=nx]{border-color:var(--red);background:var(--red);color:#fff;font-weight:700}.vctl .vst{flex-basis:100%;justify-content:center}
+@media(max-width:600px){.vctl button{padding:6px 11px}}
