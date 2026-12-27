@@ -22,13 +22,13 @@ const U = { name: '', pin: '', st: 'local', timer: null, retry: null };  /* st�
 D = blank();
 const URL_ = String(window.CLOUD_URL || '').trim();
 async function cloud(body, keep) {
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000), txt = JSON.stringify(Object.assign({ s: 'E' }, body));
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000), txt = JSON.stringify(Object.assign({ s: 'JE' }, body));
   try { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: txt, signal: ac.signal, keepalive: !!keep && txt.length < 20000 }); return await r.json(); }
   finally { clearTimeout(to); }
 }
-/* 先確認後端認得會考英語（subs 含 E）才送帳號，否則舊版後端會把學生寫進別的工作表。回傳 true／false，連不上時為 null */
+/* 先確認後端認得會考英語（subs 裡有獨立的 JE；單獨的 E 是統測的「經濟」）才送帳號，否則後端會把學生寫進別的工作表。回傳 true／false，連不上時為 null */
 let CHK = null;
-const hasE = t => String((t && t.subs) || '').includes('E');
+const hasE = t => String((t && t.subs) || '').split(',').includes('JE');
 const check = () => CHK = CHK || cloud({ a: 'board', wk: '' }).then(hasE, () => { CHK = null; return null; });
 const encLog = log => log.slice(-1800).map(l => `${l.id}|${l.ok ? 1 : 0}|${Math.round(l.t / 1000).toString(36)}|${(l.m || 'p')[0]}`).join(',');
 const decLog = s => String(s || '').split(',').filter(Boolean).map(x => { const [id, ok, t, m] = x.split('|'); return { id, ok: +ok, t: parseInt(t, 36) * 1000, m: { w: 'wrong', e: 'exam' }[m] || 'practice' }; });
