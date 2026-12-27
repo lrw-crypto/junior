@@ -26,7 +26,7 @@ async function cloud(body, keep) {
   try { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: txt, signal: ac.signal, keepalive: !!keep && txt.length < 20000 }); return await r.json(); }
   finally { clearTimeout(to); }
 }
-/* 先確認後端認得會考英語（subs 裡有獨立的 JE；單獨的 E 是統測的「經濟」）才送帳號，否則後端會把學生寫進別的工作表。回傳 true／false，連不上時為 null */
+/* 會考專用後端的 subs 是 "J,JE"（J 數學、JE 英語）。先確認有 JE 才送帳號，避免網址設錯時把學生寫進別的試算表。回傳 true／false，連不上時為 null */
 let CHK = null;
 const hasE = t => String((t && t.subs) || '').split(',').includes('JE');
 const check = () => CHK = CHK || cloud({ a: 'board', wk: '' }).then(hasE, () => { CHK = null; return null; });
@@ -101,7 +101,7 @@ function vLogin() {
   p.addEventListener('input', e => { if (!e.isComposing) p.value = p.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4); });
   const go = async () => {
     if (b.disabled) return; const name = n.value.normalize('NFKC').trim().toLowerCase().slice(0, 20), pin = p.value.normalize('NFKC').trim(), e = $('#lge');
-    if (!name) { e.textContent = '請輸入代稱'; return n.focus(); } if (!/^\d{4}$/.test(pin)) { e.textContent = '密碼要是 4 位數字'; return p.focus(); }
+    if (!name) { e.textContent = '請輸入代稱'; return n.focus(); } if (/^[=+\-@]/.test(name)) { e.textContent = '代稱請用中文、英文或數字開頭'; return n.focus(); } if (!/^\d{4}$/.test(pin)) { e.textContent = '密碼要是 4 位數字'; return p.focus(); }
     b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
     const m = await login(name, pin); if (!m) { strip(); return route(); }
     b.disabled = false; b.textContent = '進入'; e.textContent = m;

@@ -1,194 +1,157 @@
 /**
- * 統測數學A／B／C 刷題本：雲端服務（Google Apps Script）
+ * 國中會考刷題本（junior 網站）：雲端服務（Google Apps Script）
  *
- * 部署方式見 gas/README.md。
- * 指令（POST，內容為 JSON 文字；s 為科目 "A"、"B" 或 "C"，省略時為 "B"）：
- *   {a:"login", s, name, pin, data?}  登入；帳號不存在時自動建立。回傳 {ok, data}
+ * 這份程式只給國中會考用，資料存在「會考歷屆試題刷題網站後台」試算表，和統測的試算表、程式完全分開。
+ *
+ * 指令（POST，內容為 JSON 文字；s 為科目代碼，見下面的 SUBJ）：
+ *   {a:"login", s, name, pin, data?}  登入；帳號不存在時自動建立。回傳 {ok, created, data}
  *   {a:"save",  s, name, pin, data}   儲存作答紀錄
- *   {a:"board", s, wk}                取得該週（週一日期 yyyy-mm-dd）排行榜資料
- *   {a:"admin", s, key}               老師後台：取得全部學生資料（key = 指令碼屬性 ADMIN_KEY）
+ *   {a:"board"}                       網站用來確認後端支援哪些科目（看回傳的 subs）
  *
- * 帳號（暱稱＋密碼）各科共用，存在「數學B」工作表；
- * 數學B 的作答紀錄也在「數學B」，數學C、數學A 的作答紀錄分別在「數學C」「數學A」工作表。
- * 會考數學（代碼 "J"，junior 網站）的帳號與紀錄都在「會考數學」工作表，和統測的帳號分開。
- * 會考英語（代碼 "E"）和會考數學共用帳號，作答紀錄在「會考英語」工作表。
- * 工作表的標題列、時間都以繁體中文、台灣時間呈現；程式依欄位位置讀寫，不依標題文字。
+ * 「帳號」分頁：代稱和密碼，各科共用。
+ * 「數學」「英語」分頁：該科的作答紀錄，以代稱對應。分頁不存在時會自動建立。
+ * 程式依欄位位置讀寫，請不要調整欄位順序。
+ *
+ * 學生忘記密碼：刪除「帳號」分頁那一列，請他用同一個代稱重新登入，作答紀錄會保留。
+ *
+ * @OnlyCurrentDoc
  */
-const SHEET = '數學B', OLD_SHEET = 'students';
-const COLS = ['name', 'salt', 'hash', 'fails', 'lockUntil', 'created', 'updated', 'totN', 'totOK', 'wk', 'wN', 'wOK', 'log', 'extra'];
-const C = Object.fromEntries(COLS.map((c, i) => [c, i + 1]));
-const MAX_CELL = 49000;
-const DCOLS = ['updated', 'totN', 'totOK', 'wk', 'wN', 'wOK', 'log', 'extra'];
-const SUBJ_SHEET = { C: '數學C', A: '數學A', E: '會考英語' }, OLD_SUBJ_SHEET = { C: 'students_C' };
-/** 有自己帳號的科目：帳號和作答紀錄放在同一張工作表（欄位和「數學B」相同） */
-const OWN_SHEET = { B: SHEET, J: '會考數學' };
-/** 帳號借用別科的科目：會考英語用會考數學的帳號 */
-const ACC = { E: 'J' };
-/** 標題列（繁體中文） */
-const LABEL = { name: '暱稱', salt: '鹽值（系統用）', hash: '密碼雜湊（系統用）', fails: '密碼連續錯誤次數', lockUntil: '鎖定到', created: '建立時間',
-  updated: '最後作答時間', totN: '總題數', totOK: '總答對題數', wk: '本週（週一日期）', wN: '本週題數', wOK: '本週答對題數',
-  log: '作答紀錄（系統用）', extra: '錯題與模擬考（系統用）' };
-const TZ = 'Asia/Taipei';
+const SUBJ = { J: '數學', JE: '英語' };
+const ACC_TAB = '帳號', ACC_COLS = ['代稱', '建立時間', '密碼連續錯誤次數', '鎖定到', '鹽值（系統用）', '密碼雜湊（系統用）'];
+const REC_COLS = ['代稱', '最後作答時間', '總題數', '總答對題數', '本週（週一日期）', '本週題數', '本週答對題數', '作答紀錄（系統用）', '錯題與模擬考（系統用）'];
+const MAX_CELL = 49000, TZ = 'Asia/Taipei';
+
 /** 台灣時間文字，例如 2026-12-07 00:03:12 */
 function twTime(ms) { return Utilities.formatDate(new Date(ms), TZ, 'yyyy-MM-dd HH:mm:ss'); }
-/** 讀回時間：接受台灣時間文字、舊版 ISO 文字或毫秒數 */
-function readTime(v) {
-  const t = String(v || '').trim();
-  if (!t) return 0;
-  if (/^\d+$/.test(t)) return Number(t);
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(t)) return Date.parse(t.replace(' ', 'T') + '+08:00');
-  return Date.parse(t) || 0;
-}
-/** 取得工作表：舊英文名稱的工作表自動改名；標題列一律更新為中文 */
-function getSheet(name, oldName, cols) {
-  const ss = SpreadsheetApp.getActive();
-  let s = ss.getSheetByName(name);
-  if (!s && oldName) { s = ss.getSheetByName(oldName); if (s) s.setName(name); }
-  if (!s) { s = ss.insertSheet(name); s.getRange('A:Z').setNumberFormat('@'); s.appendRow(cols.map(c => LABEL[c])); s.setFrozenRows(1); }
-  else if (String(s.getRange(1, 1, 1, 1).getValues()[0][0]) !== LABEL.name) s.getRange(1, 1, 1, cols.length).setValues([cols.map(c => LABEL[c])]);
-  return s;
-}
+function readTime(v) { const t = String(v || '').trim(); return t ? Date.parse(t.replace(' ', 'T') + '+08:00') || 0 : 0; }
+/** 用 = + - @ 開頭的文字會被試算表當成公式，一律不寫進去 */
+const isFormula = t => /^[=+\-@]/.test(t);
+const safe = v => { const t = String(v == null ? '' : v); return isFormula(t) ? '' : t; };
 
-function doGet() { return out({ ok: true, msg: '統測數學A／B／C 刷題本 雲端服務運作中' }); }
+function doGet() { return out({ ok: true, msg: '國中會考刷題本 雲端服務運作中' }); }
 
 function doPost(e) {
-  let req;
-  try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, err: 'bad' }); }
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return out({ ok: false, err: 'busy' });
+  let q;
+  try { q = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, err: 'bad' }); }
   try {
-    switch (req.a) {
-      case 'login': return out(login(req));
-      case 'save': return out(save(req));
-      case 'board': return out(board(req));
-      case 'admin': return out(admin(req));
-      default: return out({ ok: false, err: 'bad' });
-    }
+    if (q.a === 'board') return out({ ok: true, rows: [] });
+    q.s = String(q.s || '').toUpperCase();
+    if (!SUBJ[q.s]) return out({ ok: false, err: 'bad' });
+    if (q.a === 'login') return out(login(q));
+    if (q.a === 'save') return out(save(q));
+    return out({ ok: false, err: 'bad' });
   } catch (x) {
-    return out({ ok: false, err: 'server', msg: String(x) });
-  } finally {
-    lock.releaseLock();
+    return out(x === 'busy' ? { ok: false, err: 'busy' } : { ok: false, err: 'server', msg: String(x) });
   }
 }
 
-function out(o) { o.v = 2; o.subs = 'B' + Object.keys(SUBJ_SHEET).join('') + 'J'; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function out(o) { o.v = 2; o.subs = Object.keys(SUBJ).join(','); return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-/** 某科目的帳號在哪一張工作表 */
-function sheet(code) {
-  return (ACC[code] || code) === 'J' ? getSheet(OWN_SHEET.J, null, COLS) : getSheet(SHEET, OLD_SHEET, COLS);
+/** 只有「新增」才需要排隊，避免兩個人同時新增時寫到同一列；平常存紀錄不用等別人 */
+function locked(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw 'busy';
+  try { const r = fn(); SpreadsheetApp.flush(); return r; } finally { lock.releaseLock(); }
 }
 
-/** 某科目的作答紀錄放在哪裡：數學B 與帳號同一列；其他科目在各自的工作表，以暱稱對應 */
-function subj(req) { const c = String(req.s || 'B').toUpperCase(); return SUBJ_SHEET[c] || OWN_SHEET[c] ? c : 'B'; }
-function subjSheet(code) {
-  return getSheet(SUBJ_SHEET[code], OLD_SUBJ_SHEET[code], ['name'].concat(DCOLS));
+/** 取得分頁，沒有就建立（全部設成純文字，時間和代稱才不會被改格式） */
+function tab(name, cols) {
+  const ss = SpreadsheetApp.getActive();
+  return ss.getSheetByName(name) || locked(() => {
+    let s = ss.getSheetByName(name);
+    if (!s) { s = ss.insertSheet(name); s.getRange('A:Z').setNumberFormat('@'); s.getRange(1, 1, 1, cols.length).setValues([cols]); s.setFrozenRows(1); }
+    return s;
+  });
 }
-function loc(code, auth, row, name, create) {
-  if (OWN_SHEET[code]) return { s: auth, row: row, base: C.updated };
-  const s = subjSheet(code);
-  let r = findRow(s, name);
-  if (!r && create) { s.appendRow([name, '', 0, 0, '', 0, 0, '', '']); r = s.getLastRow(); }
-  return { s: s, row: r, base: 2 };
-}
+const accTab = () => tab(ACC_TAB, ACC_COLS), recTab = code => tab(SUBJ[code], REC_COLS);
 
-function findRow(s, name) {
-  const last = s.getLastRow();
-  if (last < 2) return 0;
-  const v = s.getRange(2, 1, last - 1, 1).getValues();
-  for (let i = 0; i < v.length; i++) if (String(v[i][0]) === name) return i + 2;
-  return 0;
+/** 找代稱在哪一列；找不到而且有給 make 時，新增一列 */
+function rowOf(s, name, make) {
+  const find = () => {
+    const n = s.getLastRow(); if (n < 2) return 0;
+    const v = s.getRange(2, 1, n - 1, 1).getValues();
+    for (let i = 0; i < v.length; i++) if (String(v[i][0]) === name) return i + 2;
+    return 0;
+  };
+  const r = find();
+  if (r || !make) return { row: r, created: false };
+  return locked(() => { const again = find(); if (again) return { row: again, created: false }; s.appendRow(make()); return { row: s.getLastRow(), created: true }; });
 }
 
 function hashPin(salt, pin) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin, Utilities.Charset.UTF_8));
 }
-
 function cleanName(n) { return String(n || '').normalize('NFKC').trim().toLowerCase().slice(0, 20); }
 
-/** 驗證帳密；連續錯 5 次鎖 10 分鐘。回傳 {row} 或 {err} */
-function verify(s, name, pin, create) {
-  if (!name) return { err: 'name' };
+/** 驗證帳密；連續錯 5 次鎖 10 分鐘。有問題時回傳 {err}，沒問題回傳 {created} */
+function verify(name, pin, create) {
+  if (!name || isFormula(name)) return { err: 'name' };
   if (!/^\d{4}$/.test(String(pin || ''))) return { err: 'pin' };
-  let row = findRow(s, name);
-  const now = Date.now();
-  if (!row) {
-    if (!create) return { err: 'pin' };
-    const salt = Utilities.getUuid();
-    s.appendRow([name, salt, hashPin(salt, pin), 0, '', twTime(now), '', 0, 0, '', 0, 0, '', '']);
-    return { row: s.getLastRow(), created: true };
-  }
-  const r = s.getRange(row, 1, 1, COLS.length).getValues()[0];
-  const lockUntil = readTime(r[C.lockUntil - 1]);
-  if (lockUntil > now) return { err: 'locked', wait: Math.ceil((lockUntil - now) / 60000) };
-  if (hashPin(String(r[C.salt - 1]), String(pin)) !== String(r[C.hash - 1])) {
-    const f = (Number(r[C.fails - 1]) || 0) + 1;
-    if (f >= 5) { s.getRange(row, C.fails).setValue(0); s.getRange(row, C.lockUntil).setValue(twTime(now + 10 * 60000)); }
-    else s.getRange(row, C.fails).setValue(f);
+  const s = accTab(), now = Date.now();
+  const r = rowOf(s, name, create && (() => { const salt = Utilities.getUuid(); return [name, twTime(now), 0, '', salt, hashPin(salt, pin)]; }));
+  if (!r.row) return { err: 'pin' };
+  if (r.created) return { created: true };
+  const v = s.getRange(r.row, 1, 1, ACC_COLS.length).getValues()[0], until = readTime(v[3]);
+  if (until > now) return { err: 'locked', wait: Math.ceil((until - now) / 60000) };
+  if (hashPin(String(v[4]), String(pin)) !== String(v[5])) {
+    const f = (Number(v[2]) || 0) + 1;
+    s.getRange(r.row, 3, 1, 2).setValues([f >= 5 ? [0, twTime(now + 10 * 60000)] : [f, '']]);
     return { err: 'pin' };
   }
-  if (Number(r[C.fails - 1])) s.getRange(row, C.fails).setValue(0);
-  return { row };
+  if (Number(v[2])) s.getRange(r.row, 3).setValue(0);
+  return { created: false };
 }
 
-/** 讀出某一列的作答紀錄（L = loc() 的結果） */
-function readData(L) {
-  const r = L.s.getRange(L.row, L.base, 1, DCOLS.length).getValues()[0];
-  const g = k => r[DCOLS.indexOf(k)];
-  if (!String(g('updated') || '')) return null;
-  let extra = {};
-  try { extra = JSON.parse(String(g('extra') || '{}')); } catch (x) {}
-  return { log: String(g('log') || ''), wrong: extra.wrong || {}, mastered: extra.mastered || {}, exams: extra.exams || [] };
+/** 讀某科的紀錄；還沒有紀錄時回傳 null */
+function readRec(s, row) {
+  const v = s.getRange(row, 1, 1, REC_COLS.length).getValues()[0];
+  if (!String(v[1] || '')) return null;
+  let x = {};
+  try { x = JSON.parse(String(v[8] || '{}')); } catch (e) {}
+  return { log: String(v[7] || ''), wrong: x.wrong || {}, mastered: x.mastered || {}, exams: x.exams || [] };
 }
 
-function writeData(L, d) {
+function writeRec(s, row, d) {
   if (!d || typeof d !== 'object') return;
-  const log = String(d.log || '').slice(-MAX_CELL);
   const extra = JSON.stringify({ wrong: d.wrong || {}, mastered: d.mastered || {}, exams: (d.exams || []).slice(-60) });
   if (extra.length > MAX_CELL) throw new Error('extra too large');
-  L.s.getRange(L.row, L.base, 1, DCOLS.length).setValues([[
-    twTime(Date.now()), Number(d.totN) || 0, Number(d.totOK) || 0,
-    String(d.wk || ''), Number(d.wN) || 0, Number(d.wOK) || 0, log, extra]]);
+  s.getRange(row, 2, 1, REC_COLS.length - 1).setValues([[
+    twTime(Date.now()), Number(d.totN) || 0, Number(d.totOK) || 0, safe(d.wk), Number(d.wN) || 0, Number(d.wOK) || 0, safe(d.log).slice(-MAX_CELL), extra]]);
+}
+const recRow = (s, name) => rowOf(s, name, () => [name, '', 0, 0, '', 0, 0, '', '']).row;
+
+function login(q) {
+  const name = cleanName(q.name), v = verify(name, q.pin, true);
+  if (v.err) return { ok: false, err: v.err, wait: v.wait };
+  const s = recTab(q.s), row = recRow(s, name), old = readRec(s, row);
+  if (!old && q.data) writeRec(s, row, q.data);
+  return { ok: true, created: v.created, data: old };
 }
 
-function login(req) {
-  const code = subj(req), s = sheet(code), name = cleanName(req.name);
-  const v = verify(s, name, req.pin, true);
+function save(q) {
+  const name = cleanName(q.name), v = verify(name, q.pin, false);
   if (v.err) return { ok: false, err: v.err, wait: v.wait };
-  const L = loc(code, s, v.row, name, true);
-  const old = v.created ? null : readData(L);
-  if (!old) { if (req.data) writeData(L, req.data); return { ok: true, created: !!v.created, data: null }; }
-  return { ok: true, data: old };
-}
-
-function save(req) {
-  const code = subj(req), s = sheet(code), name = cleanName(req.name);
-  const v = verify(s, name, req.pin, false);
-  if (v.err) return { ok: false, err: v.err, wait: v.wait };
-  writeData(loc(code, s, v.row, name, true), req.data);
+  const s = recTab(q.s);
+  writeRec(s, recRow(s, name), q.data);
   return { ok: true };
 }
 
-/** 取出某科目全部列，統一成 {name, d:{updated,totN,...}} */
-function allRows(code) {
-  const s = OWN_SHEET[code] ? sheet(code) : subjSheet(code), last = s.getLastRow();
-  if (last < 2) return [];
-  const base = OWN_SHEET[code] ? C.updated : 2;
-  const names = s.getRange(2, 1, last - 1, 1).getValues();
-  const v = s.getRange(2, base, last - 1, DCOLS.length).getValues();
-  return v.map((r, i) => ({ name: String(names[i][0]), d: Object.fromEntries(DCOLS.map((k, j) => [k, r[j]])) }));
-}
-
-function board(req) {
-  const wk = String(req.wk || '');
-  if (!wk) return { ok: true, rows: [] };
-  const rows = allRows(subj(req)).filter(x => String(x.d.wk) === wk && Number(x.d.wN) > 0)
-    .map(x => ({ nick: x.name, n: Number(x.d.wN), ok: Number(x.d.wOK) }));
-  return { ok: true, rows };
-}
-
-function admin(req) {
-  const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
-  if (!key || String(req.key || '') !== key) { Utilities.sleep(1500); return { ok: false, err: 'key' }; }
-  return { ok: true, rows: allRows(subj(req)).map(x => { let extra = {}; try { extra = JSON.parse(String(x.d.extra || '{}')); } catch (e) {}
-    return { name: x.name, updated: x.d.updated ? new Date(readTime(x.d.updated)).toISOString() : '', log: String(x.d.log || ''), wrong: extra.wrong || {}, exams: extra.exams || [] }; }) };
+/** 自我檢查：在編輯器上方選 selfTest 按「執行」。會用測試帳號走一遍登入、存檔、讀回，最後刪掉測試資料 */
+function selfTest() {
+  const post = o => JSON.parse(doPost({ postData: { contents: JSON.stringify(o) } }).getContent());
+  const name = 'zz測試' + Date.now(), pin = '0000', bad = [], ok = (t, c) => { if (!c) bad.push(t); };
+  try {
+    for (const s of Object.keys(SUBJ)) {
+      const log = '115-1|1|abc|p,' + s, data = { log: log, wrong: { '115-2': { n: 1, t: 1 } }, mastered: {}, exams: [], totN: 1, totOK: 1, wk: '2026-12-21', wN: 1, wOK: 1 };
+      ok(s + ' 登入', post({ a: 'login', s: s, name: name, pin: pin }).ok);
+      ok(s + ' 存檔', post({ a: 'save', s: s, name: name, pin: pin, data: data }).ok);
+      const r = post({ a: 'login', s: s, name: name, pin: pin });
+      ok(s + ' 讀回', r.ok && r.data && r.data.log === log && r.data.wrong['115-2'].n === 1);
+      ok(s + ' 錯密碼要擋下', post({ a: 'login', s: s, name: name, pin: '1111' }).err === 'pin');
+    }
+  } finally {
+    [accTab()].concat(Object.keys(SUBJ).map(recTab)).forEach(s => { const r = rowOf(s, name).row; if (r) s.deleteRow(r); });
+  }
+  if (bad.length) throw new Error('有問題：' + bad.join('、'));
+  console.log('自我檢查通過：' + Object.keys(SUBJ).map(k => SUBJ[k]).join('、'));
 }

@@ -182,7 +182,7 @@ table.vg td.hi{background:light-dark(#fff3d6,#3a2f12)}table.vg td.ok{background:
 .pk .st{flex:none;font-size:12px;color:var(--sub)}
 </style>
 
-<script src="../config.js?v=3"></script>
+<script src="../config.js?v=4"></script>
 <script src="data/config.js?v=2"></script>
 <script src="draw.js?v=2"></script>
 <script src="data/math.js?v=2"></script>
@@ -228,9 +228,9 @@ async function cloud(body, keep) {
   try { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: txt, signal: ac.signal, keepalive: !!keep && txt.length < 20000 }); return await r.json(); }
   finally { clearTimeout(to); }
 }
-/* 先確認後端認得會考數學（subs 含 J）才送帳號，否則舊版後端會把學生寫進「數學B」。回傳 true／false，連不上時為 null */
+/* 會考專用後端的 subs 是 "J,JE"（J 數學、JE 英語）。先確認有 J 才送帳號，避免網址設錯時把學生寫進別的試算表。回傳 true／false，連不上時為 null */
 let CHK = null;
-const hasJ = t => String((t && t.subs) || '').includes('J');
+const hasJ = t => String((t && t.subs) || '').split(',').includes('J');
 const check = () => CHK = CHK || cloud({ a: 'board', wk: '' }).then(hasJ, () => { CHK = null; return null; });
 /* 作答紀錄壓成一行文字，格式和 116math 相同（時間精確到秒） */
 const encLog = log => log.slice(-1800).map(l => `${l.id}|${l.ok ? 1 : 0}|${Math.round(l.t / 1000).toString(36)}|${(l.m || 'p')[0]}`).join(',');
@@ -305,7 +305,7 @@ function vLogin() {
   p.addEventListener('input', e => { if (!e.isComposing) p.value = p.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4); });
   const go = async () => {
     if (b.disabled) return; const name = n.value.normalize('NFKC').trim().toLowerCase().slice(0, 20), pin = p.value.normalize('NFKC').trim(), e = $('#lge');
-    if (!name) { e.textContent = '請輸入代稱'; return n.focus(); } if (!/^\d{4}$/.test(pin)) { e.textContent = '密碼要是 4 位數字'; return p.focus(); }
+    if (!name) { e.textContent = '請輸入代稱'; return n.focus(); } if (/^[=+\-@]/.test(name)) { e.textContent = '代稱請用中文、英文或數字開頭'; return n.focus(); } if (!/^\d{4}$/.test(pin)) { e.textContent = '密碼要是 4 位數字'; return p.focus(); }
     b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
     const m = await login(name, pin); if (!m) { strip(); return route(); }
     b.disabled = false; b.textContent = '進入'; e.textContent = m;
